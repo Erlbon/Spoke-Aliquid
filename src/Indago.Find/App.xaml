@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnMainWindowClose">
     <!-- Ianitor palette: slate #171C27, slate-dark #12171F, slate-rise #1E2535, line #313B4F, amber #E8A33D,
-         text #E6E9EF, greyed text #A5ACBA. Calibri, an icon on everything, buttons rounded 8 px. -->
+         text #E6E9EF, greyed text #A5ACBA. Jost (was Calibri), an icon on everything, buttons rounded 8 px. -->
     <Application.Resources>
         <SolidColorBrush x:Key="Slate" Color="#171C27" />
         <SolidColorBrush x:Key="SlateDark" Color="#12171F" />
@@ -16,7 +16,7 @@
         <SolidColorBrush x:Key="DeletedBack" Color="#4A3512" />
         <!-- 858B/859A (3 Dec 2026): these are Ianitor's colours. At start FindTheme.cs replaces them with the colours of
              the theme picked in Roda Settings (Themes\<name>.xaml), so every use is a DynamicResource. -->
-        <FontFamily x:Key="UiFont">Calibri, Segoe UI, Arial</FontFamily>
+        <FontFamily x:Key="UiFont">pack://application:,,,/RodaFind;component/Fonts/#Jost, Segoe UI, Arial</FontFamily><!-- 11 Dec 2026: Roda's typeface, Jost (Roda cards 2720, 2721), built into RodaFind so it is there wherever it runs -->
 
         <!-- Icons, drawn (no icon font: WinPE has none) -->
         <Geometry x:Key="IconSearch">M10,3 A6,6 0 1 1 9.99,3 Z M14.5,14.5 L20,20</Geometry>

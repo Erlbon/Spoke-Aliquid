@@ -2,7 +2,7 @@
 
 The file search for [Roda](https://github.com/Erlbon/Roda): it reads the NTFS file table of a PC's drives directly,
 follows their change journals, and finds files and folders by name as you type. *Indago* is Latin for "I track down,
-I search out". Like every Roda Spoke, it has a repository and a licence of its own: Apache 2.0.
+I search out". Like every Roda Spoke, it has a repository and a licence of its own: Apache 2.0. The one work by others it carries, the Jost typeface (SIL Open Font License 1.1), is in `THIRD-PARTY-NOTICES.md`.
 
 It only reads: nothing is ever written to a volume or a file, except where you copy found files to.
 

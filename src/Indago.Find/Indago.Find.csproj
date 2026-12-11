@@ -21,4 +21,11 @@
     <ProjectReference Include="..\Indago.Engine\Indago.Engine.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 11 Dec 2026: Roda's typeface, Jost (SIL Open Font License 1.1, Fonts\Jost-OFL.txt), as Roda carries it in
+         Roda.Common (cards 2720, 2721). Built into RodaFind so the search window has it on any PC and in the PE. -->
+    <Resource Include="Fonts\Jost-*.ttf" />
+    <None Include="Fonts\Jost-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
