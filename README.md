@@ -58,6 +58,6 @@ tick, copies to the rescue stick and reads the stick's settings first. The helpe
   and each gets a name check before its first release.
 - Planned in Roda's roadmap (section 5): more logic in the search field, and search by picture (pictures that look
   alike, by a 64-bit dHash). The search in the middle of the screen on Alt+Space is built in Roda itself (roadmap
-  3aj), since it also searches Roda's programs, clock and machines; it asks this engine for the files.
+  3ak), since it also searches Roda's programs, clock and machines; it asks this engine for the files.
 
 No third-party code: everything here was written for Roda.
