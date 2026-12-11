@@ -56,7 +56,8 @@ tick, copies to the rescue stick and reads the stick's settings first. The helpe
 - Names of its own on the PC (`Indago` in place of `RodaFind` and `RodaSearchHost`) would need Roda's setup to move
   the logon task over, so they wait. Roda's roadmap (2540B) says the Spokes' names carry over to separate programs,
   and each gets a name check before its first release.
-- Planned in Roda's roadmap (section 5): the search that grows to the middle of the screen on Alt+Space, more logic in
-  the search field, and search by picture (pictures that look alike, by a 64-bit dHash).
+- Planned in Roda's roadmap (section 5): more logic in the search field, and search by picture (pictures that look
+  alike, by a 64-bit dHash). The search in the middle of the screen on Alt+Space is built in Roda itself (roadmap
+  3aj), since it also searches Roda's programs, clock and machines; it asks this engine for the files.
 
 No third-party code: everything here was written for Roda.
