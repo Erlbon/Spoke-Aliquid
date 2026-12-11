@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests for Spoke-Indago's search engine (written in Roda as Roda.Search.Tests). They need no administrator rights:
+       the NTFS tests read a small file table made up in memory (FakeNtfs), the folder-walk and copy tests use a fresh
+       folder under the system temp path. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- Roda change (6 Dec 2026, .NET 10): HostPipeTests starts the RodaSearchHost.exe copied beside the tests. The
+         host is self-contained now and looks for the runtime in its own folder, so the tests carry it too. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Indago.Engine\Indago.Engine.csproj" />
+    <ProjectReference Include="..\..\src\Indago.Host\Indago.Host.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,142 @@
+<Window x:Class="Indago.Find.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Find files" Width="1100" Height="680" MinWidth="720" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Slate}" Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource UiFont}" FontSize="15">
+    <DockPanel Margin="14">
+        <!-- Search line: drive, words, size, date, deleted -->
+        <Grid DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Path Style="{StaticResource Icon}" Data="{StaticResource IconDrive}" Margin="0,0,2,0" />
+            <ComboBox x:Name="DriveBox" Grid.Column="1" MinWidth="190" SelectionChanged="Filter_Changed" ToolTip="Which drive to search" />
+            <Grid Grid.Column="2" Margin="10,0,0,0">
+                <TextBox x:Name="QueryBox" Padding="30,5,8,5" TextChanged="QueryBox_TextChanged" PreviewKeyDown="QueryBox_PreviewKeyDown"
+                         ToolTip="Words in any order; * and ? match any letters in the whole name" />
+                <Path Style="{StaticResource Icon}" Data="{StaticResource IconSearch}" HorizontalAlignment="Left" Margin="10,0,0,0" IsHitTestVisible="False" />
+            </Grid>
+            <ComboBox x:Name="SizeBox" Grid.Column="3" SelectionChanged="Filter_Changed" ToolTip="Size" />
+            <ComboBox x:Name="AgeBox" Grid.Column="4" MinWidth="150" SelectionChanged="Filter_Changed" ToolTip="When the file was last changed" />
+            <CheckBox x:Name="DeletedBox" Grid.Column="5" Margin="12,0,0,0" Content="Show deleted files" Visibility="Collapsed"
+                      Checked="Filter_Changed" Unchecked="Filter_Changed"
+                      ToolTip="Deleted files still listed in the file table. They cannot be copied from here." />
+        </Grid>
+
+        <!-- Desktop only: the helper is off -->
+        <Border x:Name="OffPanel" DockPanel.Dock="Top" Margin="0,12,0,0" Padding="12,8" CornerRadius="8" Visibility="Collapsed"
+                Background="{DynamicResource SlateRise}" BorderBrush="{DynamicResource Amber}" BorderThickness="1">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="TurnOn_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPower}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
+                        <TextBlock Text="Turn on" />
+                    </StackPanel>
+                </Button>
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                           Text="Fast file search is off. Turning it on starts a small helper at each logon that reads the drives' file tables into memory (needs one administrator yes). No index file is written." />
+            </DockPanel>
+        </Border>
+
+        <TextBlock x:Name="DriveLine" DockPanel.Dock="Top" Margin="2,10,0,6" Foreground="{DynamicResource TextOff}" TextWrapping="Wrap" />
+
+        <!-- Bottom line: count and buttons -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="TurnOffButton" Click="TurnOff_Click" Visibility="Collapsed" ToolTip="Stop the helper and remove its logon task">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPower}" Margin="0,0,6,0" />
+                        <TextBlock Text="Turn off fast search" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="OpenButton" Click="Open_Click" IsEnabled="False">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconOpen}" Margin="0,0,6,0" />
+                        <TextBlock Text="Open" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="FolderButton" Click="OpenFolder_Click" IsEnabled="False">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconFolder}" Margin="0,0,6,0" />
+                        <TextBlock Text="Open folder" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="CopyButton" Style="{StaticResource PrimaryButton}" Click="Copy_Click" IsEnabled="False">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconCopy}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
+                        <TextBlock x:Name="CopyText" Text="Copy to stick" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <TextBlock x:Name="CountLine" VerticalAlignment="Center" Foreground="{DynamicResource TextOff}" />
+        </DockPanel>
+
+        <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource SlateDark}">
+            <ListView x:Name="List" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Text}"
+                      SelectionMode="Extended" SelectionChanged="List_SelectionChanged" MouseDoubleClick="List_MouseDoubleClick"
+                      KeyDown="List_KeyDown"
+                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                      GridViewColumnHeader.Click="Header_Click">
+                <ListView.View>
+                    <GridView AllowsColumnReorder="True">
+                        <GridViewColumn Width="36">
+                            <GridViewColumn.Header>
+                                <CheckBox x:Name="AllBox" Click="AllBox_Click" ToolTip="Choose all rows" />
+                            </GridViewColumn.Header>
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding Chosen, Mode=TwoWay}" IsEnabled="{Binding CanChoose}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="Name" Width="330">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" ToolTip="{Binding DeletedNote}">
+                                        <Path x:Name="Ic" Style="{StaticResource Icon}" Data="{StaticResource IconFile}" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        <Border x:Name="Del" Visibility="Collapsed" Margin="8,0,0,0" Padding="6,0" CornerRadius="6"
+                                                Background="{DynamicResource DeletedBack}" VerticalAlignment="Center">
+                                            <TextBlock Text="deleted" Foreground="{DynamicResource Amber}" FontSize="13" />
+                                        </Border>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                            <Setter TargetName="Ic" Property="Data" Value="{StaticResource IconFolder}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsDeleted}" Value="True">
+                                            <Setter TargetName="Del" Property="Visibility" Value="Visible" />
+                                            <Setter TargetName="Ic" Property="Stroke" Value="{DynamicResource TextOff}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="Folder" Width="420">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Folder}" ToolTip="{Binding Folder}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="Size" Width="95">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="Changed" Width="140" DisplayMemberBinding="{Binding ModifiedText}" />
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </Border>
+    </DockPanel>
+</Window>

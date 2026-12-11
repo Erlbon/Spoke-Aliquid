@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RodaFind.exe: the "Find files" window (821A, 826A, 829B-832A). One program for both builds: the PE build
+       (INDAGO_PE) runs the engine inside the window (SYSTEM can read the volumes), shows deleted files on a tick and
+       copies to the stick; the desktop build asks RodaSearchHost over the pipe and copies to a chosen folder. It takes
+       Roda's look from Roda's settings and theme files (FindTheme.cs, ThemeNames.cs). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>RodaFind</AssemblyName>
+    <RootNamespace>Indago.Find</RootNamespace>
+    <!-- Self-contained like Roda.exe, so its runtimeconfig.json names the runtime beside it (includedFrameworks) and no
+         installed .NET is asked for. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Indago.Engine\Indago.Engine.csproj" />
+  </ItemGroup>
+
+</Project>

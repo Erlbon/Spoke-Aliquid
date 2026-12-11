@@ -1,0 +1,62 @@
+# Spoke-Indago
+
+The file search for [Roda](https://github.com/Erlbon/Roda): it reads the NTFS file table of a PC's drives directly,
+follows their change journals, and finds files and folders by name as you type. *Indago* is Latin for "I track down,
+I search out". Like every Roda Spoke, it has a repository and a licence of its own: Apache 2.0.
+
+It only reads: nothing is ever written to a volume or a file, except where you copy found files to.
+
+| Part | What it is |
+|---|---|
+| `Indago.Engine` | The engine, a .NET 10 library: the NTFS file-table reader and change-journal follower (`Ntfs`), the index in memory, queries, the folder walk for drives without NTFS (or whose file table cannot be read), the copy service, and the pipe |
+| `RodaSearchHost.exe` (`Indago.Host`) | The background helper. It starts at logon with the highest rights, through the Task Scheduler task "Roda search", keeps the internal drives' index and answers over a pipe that only the signed-in user can open. No window |
+| `RodaFind.exe` (`Indago.Find`) | The "Find files" window: search, then open a file, open its folder or copy the found files |
+| `Indago.Tests` | The engine's tests. They need no administrator rights: the NTFS tests read a small file table made up in memory |
+
+## Where it came from
+
+The search was written inside Roda (`src/Roda.Search`, `src/Roda.Search.Host`, `src/Roda.Find` and their tests,
+from 3 Dec 2026, Roda's item 4c, cards 821-833) and moved here on 11 Dec 2026. The code is unchanged apart from:
+
+- the namespaces: `Roda.Search` is now `Indago.Engine`, `Roda.Search.Host` is `Indago.Host`, `Roda.Find` is
+  `Indago.Find`;
+- the PE build's switch: `INDAGO_PE` in place of Roda's `RODAPE`;
+- `RodaFind` has its own copy of Roda's theme-name rules (`ThemeNames.cs`), which it used to compile in from Roda.
+
+Comments still give Roda's dates and card numbers: the decisions behind them are in Roda's `docs/ROADMAP.md`.
+
+**The names on the PC stay Roda's**: `RodaSearchHost.exe`, `RodaFind.exe`, the task "Roda search", the pipe and its
+mutex. A PC where Roda already set up the helper keeps working, and Roda finds the programs where they always were.
+
+## How Roda uses it
+
+Roda holds this repository as a git submodule in `Spokes/Spoke-Indago`. Roda's own search parts stay in Roda
+(`Roda.Search.Shell`: the search box in the menu bar and "Find files..." in the Roda menu). They use `Indago.Engine`
+in Roda's process, as Roda uses Spoke-Capio and Spoke-Fanum: Spoke-Indago is Apache 2.0 like Roda. `Roda.exe`
+references `RodaFind.exe` and `RodaSearchHost.exe`, so both are built and published beside it.
+
+`RodaFind` matches Roda's look: it reads the theme name from Roda's `settings.json` and copies colours from Roda's
+theme files (`FindTheme.cs`). Without Roda it keeps its own dark colours.
+
+## Build and test
+
+```powershell
+dotnet build Spoke-Indago.slnx -p:Platform=x64
+dotnet test  Spoke-Indago.slnx -p:Platform=x64
+```
+
+On Linux or macOS, add `-p:EnableWindowsTargeting=true` to compile; the tests need Windows to run.
+
+**The Windows PE build.** `-p:IndagoPE=true` (or Roda's `-p:RodaPE=true`) defines `INDAGO_PE`: `RodaFind` then runs
+the engine inside its window (in Windows PE it runs as SYSTEM, which can read the volumes), shows deleted files on a
+tick, copies to the rescue stick and reads the stick's settings first. The helper is not used there.
+
+## Not done yet
+
+- Names of its own on the PC (`Indago` in place of `RodaFind` and `RodaSearchHost`) would need Roda's setup to move
+  the logon task over, so they wait. Roda's roadmap (2540B) says the Spokes' names carry over to separate programs,
+  and each gets a name check before its first release.
+- Planned in Roda's roadmap (section 5): the search that grows to the middle of the screen on Alt+Space, more logic in
+  the search field, and search by picture (pictures that look alike, by a 64-bit dHash).
+
+No third-party code: everything here was written for Roda.

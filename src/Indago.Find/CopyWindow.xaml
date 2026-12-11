@@ -1,0 +1,50 @@
+<Window x:Class="Indago.Find.CopyWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Copy files" Width="640" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Slate}" Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource UiFont}" FontSize="15">
+    <StackPanel Margin="18">
+        <Grid x:Name="TargetRow" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="80" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Copy to" VerticalAlignment="Center" Foreground="{DynamicResource TextOff}" />
+            <ComboBox x:Name="StickBox" Grid.Column="1" Margin="0" SelectionChanged="StickBox_SelectionChanged" />
+        </Grid>
+        <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="80" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Into" Foreground="{DynamicResource TextOff}" />
+            <TextBlock x:Name="IntoText" Grid.Column="1" TextWrapping="Wrap" FontFamily="Consolas, Courier New" FontSize="14" />
+        </Grid>
+        <TextBlock x:Name="PlanText" Margin="0,0,0,10" TextWrapping="Wrap" Text="Counting the files..." />
+        <ProgressBar x:Name="Bar" Height="8" Minimum="0" Maximum="1" Visibility="Collapsed" Margin="0,0,0,6"
+                     Background="{DynamicResource SlateDark}" Foreground="{DynamicResource Amber}" BorderThickness="0" />
+        <TextBlock x:Name="NowText" Margin="0,0,0,10" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextOff}" FontSize="13" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="OpenButton" Click="OpenFolder_Click" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconFolder}" Margin="0,0,6,0" />
+                    <TextBlock Text="Open the copy folder" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="GoButton" Style="{StaticResource PrimaryButton}" Click="Go_Click" IsEnabled="False">
+                <StackPanel Orientation="Horizontal">
+                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconCopy}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
+                    <TextBlock x:Name="GoText" Text="Copy" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="CancelButton" Click="Cancel_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Path x:Name="CancelIcon" Style="{StaticResource Icon}" Data="{StaticResource IconClose}" Margin="0,0,6,0" />
+                    <TextBlock x:Name="CancelText" Text="Cancel" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</Window>

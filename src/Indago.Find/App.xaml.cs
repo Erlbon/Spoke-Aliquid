@@ -1,0 +1,39 @@
+// Moved to Spoke-Indago on 11 Dec 2026 from Roda (src/Roda.Find/App.xaml.cs); the dates and cards below are Roda's.
+using System;
+using System.Windows;
+
+namespace Indago.Find
+{
+    public partial class App : Application
+    {
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+            FindTheme.Apply(Resources);   // 858B/859A: Roda's theme, once, before the first window
+            string query = null;
+            for (int i = 0; i < e.Args.Length - 1; i++)
+            {
+                if (string.Equals(e.Args[i], "--query", StringComparison.OrdinalIgnoreCase)) query = e.Args[i + 1];
+                if (string.Equals(e.Args[i], "--walk", StringComparison.OrdinalIgnoreCase)) Find.MainWindow.WalkFolder = e.Args[i + 1];
+            }
+            var window = new MainWindow(query);
+            FitToWorkArea(window);
+            MainWindow = window;
+            window.Show();
+        }
+
+        /// <summary>
+        /// Roda change (3 Dec 2026, Erlend in the PE at 1024 x 768): the window is 1100 wide, so centred on a small screen
+        /// its left edge and title were off the screen. Shrink it to the free area (not below its minimum size), then centre.
+        /// </summary>
+        private static void FitToWorkArea(Window window)
+        {
+            var area = SystemParameters.WorkArea;
+            window.Width = Math.Max(window.MinWidth, Math.Min(window.Width, area.Width - 16));
+            window.Height = Math.Max(window.MinHeight, Math.Min(window.Height, area.Height - 16));
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = area.Left + Math.Max(0, (area.Width - window.Width) / 2);
+            window.Top = area.Top + Math.Max(0, (area.Height - window.Height) / 2);
+        }
+    }
+}

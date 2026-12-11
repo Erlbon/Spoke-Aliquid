@@ -1,0 +1,141 @@
+// Moved to Spoke-Indago on 11 Dec 2026 from Roda (src/Roda.Find/FindTheme.cs); the dates and cards below are Roda's.
+// Roda addition (3 Dec 2026, Erlend's 858B/859A). Licensed under the Apache License 2.0, like the rest of this tree.
+// The Find files window follows the theme picked in Roda Settings, like Roda's own windows: at start it reads the
+// theme's name from Roda's settings.json and loads that theme's file (Themes\<name>.xaml beside RodaFind.exe, which sits
+// beside Roda.exe, or %LOCALAPPDATA%\Roda\Themes), then copies the colours it needs from it onto the window's own
+// keys in App.xaml. The keys are used as DynamicResource, so the copy takes. Read once when the window opens (859A):
+// no live repaint. Dark (saved "Default" or "Ianitor"), a missing file or a file that does not load keep App.xaml's
+// own colours, which are Dark's.
+// Where settings.json is read (the same files as Roda, Roda.Common Settings.cs + RodaStick.cs):
+//   1. RodaPE only: <stick>\ianitorpe\roda\settings.json (the copy that survives a reboot)
+//   2. %LOCALAPPDATA%\Roda\settings.json
+// RodaFind does not reference Roda.Common (it brings ManagedShell with it), so the stick rule is repeated here:
+// a ready, non-network, non-CD drive holding \ianitorpe\stick.id or \w11ppi\stick.id, never X: or the system drive,
+// C: last.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Media;
+
+namespace Indago.Find
+{
+    internal static class FindTheme
+    {
+        /// <summary>RodaFind's key = the Roda theme key it is copied from (Roda's Settings window and menus).</summary>
+        internal static readonly (string Mine, string Roda)[] Map =
+        {
+            ("Slate", "SettingsContentBackground"),
+            ("SlateDark", "SettingsWindowBackground"),
+            ("SlateRise", "SettingsButtonBackground"),
+            ("Line", "SettingsButtonBorder"),
+            ("Amber", "SettingsTabSelectedMarker"),
+            ("Text", "SettingsText"),
+            ("TextOff", "SettingsMutedText"),
+            ("RowSelected", "MenuItemHoverGradient"),
+            ("DeletedBack", "RodaBarAttention"),
+        };
+
+        public static void Apply(ResourceDictionary target)
+        {
+            try
+            {
+                // Roda change (6 Dec 2026, 1883B): old saved names map to the new files (Ianitor Light is Light.xaml);
+                // Dark is the base colours, which App.xaml already has
+                string name = ThemeNames.ToDisplay(ReadThemeName());
+                if (name == ThemeNames.Dark) return;
+                string file = FindThemeFile(name);
+                if (file == null) return;
+                var theme = new ResourceDictionary { Source = new Uri(file, UriKind.Absolute) };
+                foreach (var (mine, roda) in Map)
+                {
+                    if (theme.Contains(roda) && theme[roda] is SolidColorBrush b) target[mine] = b;
+                }
+            }
+            catch
+            {
+                // a theme that cannot be read leaves the window in Ianitor's colours
+            }
+        }
+
+        private static string FindThemeFile(string name)
+        {
+            foreach (string dir in new[] { AppDomain.CurrentDomain.BaseDirectory, Path.Combine(LocalAppData, "Roda") })
+            {
+                try
+                {
+                    string p = Path.Combine(dir, "Themes", name + ".xaml");
+                    if (File.Exists(p)) return p;
+                }
+                catch { }
+            }
+            return null;
+        }
+
+        private static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        /// <summary>The Theme value of the first settings.json that has one, or null.</summary>
+        public static string ReadThemeName()
+        {
+            // test only: RODAFIND_THEME = a theme's name (renders of both themes without touching settings.json)
+            string forced = Environment.GetEnvironmentVariable("RODAFIND_THEME");
+            if (!string.IsNullOrEmpty(forced)) return forced;
+            foreach (string f in SettingsFiles())
+            {
+                try
+                {
+                    if (!File.Exists(f)) continue;
+                    string value = ThemeFromJson(File.ReadAllText(f));
+                    if (value != null) return value;
+                }
+                catch { }
+            }
+            return null;
+        }
+
+        /// <summary>The "Theme" value in a settings.json text, or null.</summary>
+        public static string ThemeFromJson(string json)
+        {
+            var m = Regex.Match(json ?? "", "\"Theme\"\\s*:\\s*\"([^\"]*)\"");
+            return m.Success ? m.Groups[1].Value : null;
+        }
+
+        private static IEnumerable<string> SettingsFiles()
+        {
+#if INDAGO_PE
+            string stick = FindStickRoot();
+            if (stick != null) yield return Path.Combine(stick, "ianitorpe", "roda", "settings.json");
+#endif
+            yield return Path.Combine(LocalAppData, "Roda", "settings.json");
+        }
+
+        private static string FindStickRoot()
+        {
+            try
+            {
+                string sys = Environment.SystemDirectory;
+                string sysLetter = string.IsNullOrEmpty(sys) ? "" : sys.Substring(0, 1).ToUpperInvariant();
+                var drives = DriveInfo.GetDrives();
+                var ordered = drives.Where(d => !d.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase))
+                    .Concat(drives.Where(d => d.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase)));
+                foreach (var d in ordered)
+                {
+                    try
+                    {
+                        string letter = d.Name.Substring(0, 1).ToUpperInvariant();
+                        if (letter == sysLetter || letter == "X") continue;
+                        if (d.DriveType == DriveType.Network || d.DriveType == DriveType.CDRom || !d.IsReady) continue;
+                        if (File.Exists(Path.Combine(d.Name, "ianitorpe", "stick.id")) || File.Exists(Path.Combine(d.Name, "w11ppi", "stick.id")))
+                            return d.Name;
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return null;
+        }
+    }
+}

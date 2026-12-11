@@ -1,0 +1,13 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/Indago.Engine/Indago.Engine.csproj" />
+    <Project Path="src/Indago.Find/Indago.Find.csproj" />
+    <Project Path="src/Indago.Host/Indago.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Indago.Tests/Indago.Tests.csproj" />
+  </Folder>
+</Solution>
