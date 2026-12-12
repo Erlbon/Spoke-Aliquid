@@ -20,6 +20,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Media;
+using System.Xml.Linq;
 
 namespace Indago.Find
 {
@@ -49,16 +50,33 @@ namespace Indago.Find
                 if (name == ThemeNames.Dark) return;
                 string file = FindThemeFile(name);
                 if (file == null) return;
-                var theme = new ResourceDictionary { Source = new Uri(file, UriKind.Absolute) };
-                foreach (var (mine, roda) in Map)
-                {
-                    if (theme.Contains(roda) && theme[roda] is SolidColorBrush b) target[mine] = b;
-                }
+                foreach (var (mine, colour) in ColoursFrom(File.ReadAllText(file))) target[mine] = new SolidColorBrush(colour);
             }
             catch
             {
                 // a theme that cannot be read leaves the window in Ianitor's colours
             }
+        }
+
+        /// <summary>
+        /// RodaFind's keys and their colours, from the text of a theme file: the top-level SolidColorBrush entries that
+        /// Map names. Read as XML, not loaded as a ResourceDictionary: Light and Metal Light also hold BitmapImages in
+        /// Roda's own assembly (pack://application:,,,/Roda;component/...), which RodaFind cannot load, and one of those
+        /// failed the whole file, so the light themes kept the dark colours.
+        /// </summary>
+        internal static List<(string Mine, Color Colour)> ColoursFrom(string xaml)
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var colours = new Dictionary<string, string>();
+            foreach (var e in XDocument.Parse(xaml).Root.Elements().Where(e => e.Name.LocalName == "SolidColorBrush"))
+            {
+                string key = (string)e.Attribute(x + "Key");
+                string colour = (string)e.Attribute("Color");
+                if (key != null && colour != null && !colour.StartsWith("{")) colours.TryAdd(key, colour);
+            }
+            return Map.Where(m => colours.ContainsKey(m.Roda))
+                .Select(m => (m.Mine, (Color)ColorConverter.ConvertFromString(colours[m.Roda])))
+                .ToList();
         }
 
         private static string FindThemeFile(string name)
