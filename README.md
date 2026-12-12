@@ -13,6 +13,13 @@ It only reads: nothing is ever written to a volume or a file, except where you c
 | `RodaFind.exe` (`Indago.Find`) | The "Find files" window: search, then open a file, open its folder or copy the found files |
 | `Indago.Tests` | The engine's tests. They need no administrator rights: the NTFS tests read a small file table made up in memory |
 
+**Where the helper runs from.** The task starts the helper with administrator rights and no prompt, so the task never
+names the copy beside Roda, which the user's own programs can write. Turning fast search on (one UAC yes) copies the
+helper, its libraries and the .NET runtime it loads to `%ProgramFiles%\Roda\SearchHost`, which only administrators and
+SYSTEM can write, checks the copy, and points the task there (`HelperPlace`, `Indago.Host/Program.cs`). Turning it off
+removes the task and the copy. A task made before this (Roda card 2825, 12 Dec 2026) is moved over without a prompt
+the next time it runs; `RodaSearchHost.exe --after-update`, run by Roda's setup, runs it at once.
+
 ## Where it came from
 
 The search was written inside Roda (`src/Roda.Search`, `src/Roda.Search.Host`, `src/Roda.Find` and their tests,

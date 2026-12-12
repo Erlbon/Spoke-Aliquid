@@ -18,8 +18,11 @@ namespace Indago.Host
     /// <summary>
     /// RodaSearchHost.exe
     ///   (no arguments)              run: load the internal drives, follow their journals, answer on the pipe
-    ///   --install DOMAIN\user       (elevated) create the logon task "Roda search" and start it
-    ///   --uninstall                 (elevated) stop a running helper and remove the task
+    ///   --install DOMAIN\user       (elevated) copy the helper to the protected folder (HelperPlace), create the logon
+    ///                               task "Roda search" for that copy and start it
+    ///   --uninstall                 (elevated) stop a running helper, remove the task and the protected copy
+    ///   --after-update              (as the user, from Roda's setup) a task that still names a helper outside the
+    ///                               protected folder is run once, so the helper moves itself (see MoveOut)
     ///   --bench C[,D] --report file measure load time, memory and a sample search; write the numbers to the file
     /// </summary>
     internal static class Program
@@ -35,13 +38,14 @@ namespace Indago.Host
                 switch (verb)
                 {
                     case "--install":
-                        LogonTask.Install(args.Length > 1 ? args[1] : WindowsIdentity.GetCurrent().Name,
-                            Process.GetCurrentProcess().MainModule.FileName);
-                        return 0;
+                        return Install(args.Length > 1 ? args[1] : WindowsIdentity.GetCurrent().Name);
                     case "--uninstall":
-                        SearchPipe.Ask(new PipeRequest { Op = "stop" });
+                        StopRunning();
                         LogonTask.Uninstall();
+                        HelperPlace.Remove();
                         return 0;
+                    case "--after-update":
+                        return AfterUpdate();
                     case "--bench":
                         return Bench(args);
                     case "--drives": // run on the named drives only (tests and trials): --drives D or --drives -
@@ -50,6 +54,9 @@ namespace Indago.Host
                         if (s >= 0 && s + 1 < args.Length) SearchPipe.NameSuffix = args[s + 1];
                         return Run(args.Length > 1 ? args[1] : "-");
                     default:
+#if !INDAGO_PE
+                        if (StartedFromOldPlace()) return MoveOut();
+#endif
                         return Run(null);
                 }
             }
@@ -58,6 +65,104 @@ namespace Indago.Host
                 Trace(ex.ToString());
                 return 1;
             }
+        }
+
+        private static string OwnFolder => Path.GetDirectoryName(Environment.ProcessPath);
+
+        /// <summary>
+        /// Roda card 2825: the task must never name a program the user's programs can replace. So the helper is first
+        /// copied to the protected folder and checked there; only then is the task made, for that copy. Exit code 2
+        /// when the copy could not be made safely: no task is made then.
+        /// </summary>
+        private static int Install(string user)
+        {
+            string exe = Environment.ProcessPath;
+            if (!HelperPlace.IsInside(exe, HelperPlace.Folder))
+            {
+                StopRunning(); // a renewal: the earlier copy's files must be free
+                string problem = HelperPlace.Install(OwnFolder);
+                if (problem != null)
+                {
+                    Trace("install: " + problem);
+                    return 2;
+                }
+                exe = HelperPlace.ExePath;
+            }
+            LogonTask.Install(user, exe);
+            return 0;
+        }
+
+        /// <summary>Asks a running helper to stop and waits (up to ten seconds) until it has.</summary>
+        private static void StopRunning()
+        {
+            SearchPipe.Ask(new PipeRequest { Op = "stop" });
+            for (int i = 0; i < 40; i++)
+            {
+                if (!Mutex.TryOpenExisting(@"Local\Roda.SearchHost" + SearchPipe.NameSuffix, out Mutex running)) return;
+                running.Dispose();
+                Thread.Sleep(250);
+            }
+        }
+
+        /// <summary>
+        /// True when this copy was started with administrator rights by a task that names a program outside the
+        /// protected folder: the task of a Roda from before card 2825, at a sign-in after the update.
+        /// </summary>
+        private static bool StartedFromOldPlace()
+        {
+            if (HelperPlace.IsInside(Environment.ProcessPath, HelperPlace.Folder)) return false;
+            using var id = WindowsIdentity.GetCurrent();
+            if (id.IsSystem || !new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator)) return false;
+            string command = LogonTask.Command();
+            return command != null && !HelperPlace.IsInside(command, HelperPlace.Folder);
+        }
+
+        /// <summary>
+        /// The old task started this copy with administrator rights, so no prompt is needed to put things right: copy
+        /// the helper to the protected folder, point the task there, start that copy, and end. If that cannot be done
+        /// the old task is removed instead of left as it was; Roda's search then offers "Turn on" again.
+        /// </summary>
+        private static int MoveOut()
+        {
+            try
+            {
+                string problem = HelperPlace.Install(OwnFolder);
+                if (problem == null)
+                {
+                    using var id = WindowsIdentity.GetCurrent();
+                    LogonTask.Register(id.Name, HelperPlace.ExePath, run: false); // this run still counts as the task's
+                    Process.Start(new ProcessStartInfo(HelperPlace.ExePath) { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
+                    return 0;
+                }
+                Trace("move out: " + problem);
+            }
+            catch (Exception ex) { Trace("move out: " + ex); }
+            try { LogonTask.Uninstall(); }
+            catch (Exception ex) { Trace("move out, removing the task: " + ex.Message); }
+            return 2;
+        }
+
+        /// <summary>
+        /// Run by Roda's setup after it has replaced Roda's files, as the user. Exit codes: 0 nothing to do or done;
+        /// 3 the protected copy is older than Roda's (renewing it needs administrator rights: HostControl.Renew).
+        /// </summary>
+        private static int AfterUpdate()
+        {
+            string command = LogonTask.Command();
+            if (command == null) return 0; // fast search is off
+            if (HelperPlace.IsInside(command, HelperPlace.Folder)) return HelperPlace.SameAs(OwnFolder) ? 0 : 3;
+
+            // A task from before card 2825. Running it starts the new helper with the task's rights, and that copy
+            // moves itself (MoveOut). Should Windows refuse, the same happens at the next sign-in.
+            StopRunning();
+            if (!LogonTask.RunNow()) return 0;
+            for (int i = 0; i < 120; i++)
+            {
+                Thread.Sleep(250);
+                command = LogonTask.Command();
+                if (command == null || HelperPlace.IsInside(command, HelperPlace.Folder)) break;
+            }
+            return 0;
         }
 
         private static int Run(string onlyDrives)
