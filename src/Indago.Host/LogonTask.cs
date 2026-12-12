@@ -8,6 +8,8 @@ namespace Indago.Host
     /// <summary>
     /// The Task Scheduler task "Roda search" (822A): at the user's logon, run RodaSearchHost.exe with the highest rights
     /// the user has, with no time limit. Registered through the Task Scheduler COM API, so no file is written.
+    /// Since Roda card 2825 (12 Dec 2026) the program it names is the protected copy (HelperPlace), never the one in
+    /// Roda's own folder, which the user's programs can write.
     /// </summary>
     internal static class LogonTask
     {
@@ -15,8 +17,13 @@ namespace Indago.Host
 
         private const int TASK_CREATE_OR_UPDATE = 6;
         private const int TASK_LOGON_INTERACTIVE_TOKEN = 3;
+        private const int TASK_ACTION_EXEC = 0;
 
-        public static void Install(string user, string exePath)
+        /// <summary>Creates or replaces the task and starts it.</summary>
+        public static void Install(string user, string exePath) => Register(user, exePath, run: true);
+
+        /// <summary>Creates or replaces the task; started only when asked.</summary>
+        public static void Register(string user, string exePath, bool run)
         {
             string xml = $@"<?xml version=""1.0"" encoding=""UTF-16""?>
 <Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
@@ -51,9 +58,55 @@ namespace Indago.Host
             {
                 dynamic folder = service.GetFolder("\\");
                 dynamic task = folder.RegisterTask(TaskName, xml, TASK_CREATE_OR_UPDATE, null, null, TASK_LOGON_INTERACTIVE_TOKEN, null);
-                task.Run(null);
+                if (run) task.Run(null);
             }
             finally { Marshal.FinalReleaseComObject(service); }
+        }
+
+        /// <summary>
+        /// The program the task starts; null when there is no task, or it cannot be read. Works without administrator
+        /// rights for the user the task belongs to.
+        /// </summary>
+        public static string Command()
+        {
+            try
+            {
+                dynamic service = Connect();
+                try
+                {
+                    dynamic task = service.GetFolder("\\").GetTask(TaskName);
+                    foreach (dynamic action in task.Definition.Actions)
+                    {
+                        if ((int)action.Type == TASK_ACTION_EXEC) return ((string)action.Path)?.Trim().Trim('"');
+                    }
+                    return null;
+                }
+                finally { Marshal.FinalReleaseComObject(service); }
+            }
+            catch (Exception ex) when (ex is COMException || ex is UnauthorizedAccessException || ex is System.IO.FileNotFoundException
+                || ex is Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Starts the task now, with the rights it was registered with. False when Windows refuses.</summary>
+        public static bool RunNow()
+        {
+            try
+            {
+                dynamic service = Connect();
+                try
+                {
+                    service.GetFolder("\\").GetTask(TaskName).Run(null);
+                    return true;
+                }
+                finally { Marshal.FinalReleaseComObject(service); }
+            }
+            catch (Exception ex) when (ex is COMException || ex is UnauthorizedAccessException || ex is System.IO.FileNotFoundException)
+            {
+                return false;
+            }
         }
 
         public static void Uninstall()

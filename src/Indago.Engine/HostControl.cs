@@ -10,7 +10,9 @@ namespace Indago.Engine
 {
     /// <summary>
     /// Turning the desktop helper on and off (822A) from Roda or the search window. Both need one UAC yes: the logon
-    /// task runs with the user's highest rights, and only an administrator may create or remove such a task.
+    /// task runs with the user's highest rights, and only an administrator may create or remove such a task. The same
+    /// yes lets the helper copy itself to a folder only administrators can write (HelperPlace, Roda card 2825); the
+    /// task runs that copy, not the one beside Roda.
     /// </summary>
     public static class HostControl
     {
@@ -55,7 +57,17 @@ namespace Indago.Engine
             Process.Start(new ProcessStartInfo(HostExePath) { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
         }
 
-        /// <summary>Stops the helper and removes the logon task.</summary>
+        /// <summary>
+        /// True when fast search is on but the protected copy is not the helper beside Roda: after an update of Roda.
+        /// The older copy keeps answering; <see cref="Renew"/> replaces it.
+        /// </summary>
+        public static bool NeedsRenewal
+            => File.Exists(HelperPlace.ExePath) && File.Exists(HostExePath) && !HelperPlace.SameAs(AppContext.BaseDirectory);
+
+        /// <summary>Replaces the protected copy with the helper beside Roda. One UAC yes, as for <see cref="TurnOn"/>.</summary>
+        public static bool Renew() => TurnOn();
+
+        /// <summary>Stops the helper, removes the logon task and the protected copy.</summary>
         public static bool TurnOff() => RunElevated("--uninstall");
 
         private static bool RunElevated(string arguments)
