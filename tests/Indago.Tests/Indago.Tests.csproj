@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Indago.Engine\Indago.Engine.csproj" />
     <ProjectReference Include="..\..\src\Indago.Host\Indago.Host.csproj" />
+    <ProjectReference Include="..\..\src\Indago.Find\Indago.Find.csproj" />
   </ItemGroup>
 
 </Project>
