@@ -1,5 +1,6 @@
 // Moved to Spoke-Indago on 11 Dec 2026 from Roda (src/Roda.Find/App.xaml.cs); the dates and cards below are Roda's.
 using System;
+using System.IO;
 using System.Windows;
 
 namespace Indago.Find
@@ -10,13 +11,19 @@ namespace Indago.Find
         {
             base.OnStartup(e);
             FindTheme.Apply(Resources);   // 858B/859A: Roda's theme, once, before the first window
-            string query = null;
+            string query = null, czkawka = null, drive = null, work = null;
             for (int i = 0; i < e.Args.Length - 1; i++)
             {
                 if (string.Equals(e.Args[i], "--query", StringComparison.OrdinalIgnoreCase)) query = e.Args[i + 1];
                 if (string.Equals(e.Args[i], "--walk", StringComparison.OrdinalIgnoreCase)) Find.MainWindow.WalkFolder = e.Args[i + 1];
+                if (string.Equals(e.Args[i], "--czkawka", StringComparison.OrdinalIgnoreCase)) czkawka = e.Args[i + 1];
+                if (string.Equals(e.Args[i], "--drive", StringComparison.OrdinalIgnoreCase)) drive = e.Args[i + 1];
+                if (string.Equals(e.Args[i], "--work", StringComparison.OrdinalIgnoreCase)) work = e.Args[i + 1];
             }
-            var window = new MainWindow(query);
+            // 16 Dec 2026, Roda 3292A: the duplicates window, from the same program
+            Window window = Array.Exists(e.Args, a => string.Equals(a, "--duplicates", StringComparison.OrdinalIgnoreCase))
+                ? new DuplicatesWindow(czkawka ?? "", drive, work ?? Path.Combine(Path.GetTempPath(), "Indago-duplicates"))
+                : new MainWindow(query);
             FitToWorkArea(window);
             MainWindow = window;
             window.Show();
