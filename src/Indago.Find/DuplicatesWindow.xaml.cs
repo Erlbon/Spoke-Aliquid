@@ -181,7 +181,7 @@ namespace Indago.Find
                         for (int i = 0; i < group.Count; i++) _rows.Add(new DuplicateRow(group[i], key, i > 0));
                     }
                     long freed = result.Groups.Sum(g => g[0].Size * (g.Count - 1));
-                    StatusLine.Text = result.Groups.Count == 0 ? "No duplicates found." : $"{result.Groups.Count:N0} files have copies; {SizeText.Format(freed)} could be freed.";
+                    StatusLine.Text = result.Groups.Count == 0 ? "No duplicates found." : $"{result.Groups.Count:N0} {(result.Groups.Count == 1 ? "file has" : "files have")} copies; {SizeText.Format(freed)} could be freed.";
                     break;
                 case Finder.EmptyFolders:
                     foreach (string folder in result.EmptyFolders) _rows.Add(new DuplicateRow(new FoundFile(folder, 0, DateTime.MinValue), null, false));
