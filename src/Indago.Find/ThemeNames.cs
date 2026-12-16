@@ -19,12 +19,14 @@ namespace Indago.Find
         public const string Glass = "Glass";
         public const string MetalLight = "Metal Light";
         public const string MetalDark = "Metal Dark";
+        public const string WoodLight = "Wood Light";
+        public const string WoodDark = "Wood Dark";
 
         /// <summary>Roda's own themes, in the list's order.</summary>
-        public static readonly string[] Own = { Dark, Light, Glass, MetalLight, MetalDark };
+        public static readonly string[] Own = { Dark, Light, Glass, MetalLight, MetalDark, WoodLight, WoodDark };
 
         /// <summary>The light themes: Windows' own parts go light under them, and they belong in the "when light" list.</summary>
-        public static readonly string[] LightOnes = { Light, MetalLight };
+        public static readonly string[] LightOnes = { Light, MetalLight, WoodLight };
 
         // Until Ianitor pins a RodaPE built after this change (memory: old-setting-names-until-ianitor-pin), Dark and
         // Light are written under their old names. Set to false in the release that follows that pin.
@@ -62,7 +64,7 @@ namespace Indago.Find
             return name;
         }
 
-        /// <summary>True for a theme in the light group (Light, Metal Light).</summary>
+        /// <summary>True for a theme in the light group (Light, Metal Light, Wood Light).</summary>
         public static bool IsLight(string nameOrSaved)
         {
             string name = ToDisplay(nameOrSaved);
