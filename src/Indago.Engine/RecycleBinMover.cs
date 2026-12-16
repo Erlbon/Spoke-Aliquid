@@ -14,7 +14,7 @@ namespace Indago.Engine
     /// Recycle Bin, else why it is still where it was.</summary>
     public sealed record RemoveOutcome(string Path, string LeftBecause);
 
-    public static class RecycleBin
+    public static class RecycleBinMover
     {
         private const uint FO_DELETE = 3;
         private const ushort FOF_SILENT = 0x4, FOF_NOCONFIRMATION = 0x10, FOF_ALLOWUNDO = 0x40, FOF_NOERRORUI = 0x400, FOF_WANTNUKEWARNING = 0x4000;
