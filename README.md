@@ -4,13 +4,14 @@ The file search for [Roda](https://github.com/Erlbon/Roda): it reads the NTFS fi
 follows their change journals, and finds files and folders by name as you type. *Indago* is Latin for "I track down,
 I search out". Like every Roda Spoke, it has a repository and a licence of its own: Apache 2.0. The one work by others it carries, the Jost typeface (SIL Open Font License 1.1), is in `THIRD-PARTY-NOTICES.md`.
 
-It only reads: nothing is ever written to a volume or a file, except where you copy found files to.
+It only reads: nothing is ever written to a volume or a file, except where you copy found files to, and the files you send to the Recycle Bin from "Find duplicates".
 
 | Part | What it is |
 |---|---|
 | `Indago.Engine` | The engine, a .NET 10 library: the NTFS file-table reader and change-journal follower (`Ntfs`), the index in memory, queries, the folder walk for drives without NTFS (or whose file table cannot be read), the copy service, and the pipe |
 | `RodaSearchHost.exe` (`Indago.Host`) | The background helper. It starts at logon with the highest rights, through the Task Scheduler task "Roda search", keeps the internal drives' index and answers over a pipe that only the signed-in user can open. No window |
 | `RodaFind.exe` (`Indago.Find`) | The "Find files" window: search, then open a file, open its folder or copy the found files |
+| `RodaFind.exe --duplicates` | The "Find duplicates" window: duplicates, empty folders and broken files, found by `czkawka_cli` (below); what you tick goes to the Recycle Bin |
 | `Indago.Tests` | The engine's tests. They need no administrator rights: the NTFS tests read a small file table made up in memory |
 
 **Where the helper runs from.** The task starts the helper with administrator rights and no prompt, so the task never
@@ -45,6 +46,20 @@ references `RodaFind.exe` and `RodaSearchHost.exe`, so both are built and publis
 `RodaFind` matches Roda's look: it reads the theme name from Roda's `settings.json` and copies colours from Roda's
 theme files (`FindTheme.cs`). Without Roda it keeps its own dark colours.
 
+## Find duplicates and czkawka
+
+Since 16 Dec 2026 (Roda cards 3290B-3296A), `RodaFind.exe --duplicates --czkawka <czkawka_cli.exe> --work <folder>
+[--drive X:\]` opens the "Find duplicates" window. It finds duplicate files, empty folders and broken files with
+[czkawka](https://github.com/qarmin/czkawka)'s command-line program, `czkawka_cli` (MIT), which Indago starts as a
+program of its own and whose JSON it reads (`Czkawka.cs`). This repository carries no czkawka code: Roda fetches
+`czkawka_cli.exe` through its Spoke Manager and passes its path.
+
+- czkawka is never given its own delete switch. What you tick is moved by Indago itself (`RecycleBin.cs`), to the
+  Recycle Bin only: a file on a drive without one is left where it is, with the reason. Nothing is deleted for good.
+- In each group of duplicates every copy but the oldest starts ticked; a group with every copy ticked keeps its oldest.
+- It looks in your own folders (Documents, Pictures, Downloads, Desktop, Music, Videos), or with `--drive` in those on
+  that drive; a whole drive is looked through without Windows' and the programs' own folders (`DuplicateFolders.cs`).
+
 ## Build and test
 
 ```powershell
@@ -67,4 +82,4 @@ tick, copies to the rescue stick and reads the stick's settings first. The helpe
   alike, by a 64-bit dHash). The search in the middle of the screen on Alt+Space is built in Roda itself (roadmap
   3ak), since it also searches Roda's programs, clock and machines; it asks this engine for the files.
 
-No third-party code: everything here was written for Roda.
+No third-party code: everything here was written for Roda. czkawka is not carried; it runs as a program of its own.

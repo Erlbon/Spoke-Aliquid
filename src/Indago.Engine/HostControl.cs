@@ -100,5 +100,20 @@ namespace Indago.Engine
             }
             Process.Start(psi)?.Dispose();
         }
+
+        /// <summary>16 Dec 2026, Roda 3292A: the "Find duplicates" window, on <paramref name="drive"/> or (null) in the
+        /// user's own folders.</summary>
+        public static void OpenDuplicates(string czkawkaExe, string workFolder, string drive = null)
+        {
+            if (!File.Exists(WindowExePath)) return;
+            var psi = new ProcessStartInfo(WindowExePath) { UseShellExecute = false };
+            foreach (string a in new[] { "--duplicates", "--czkawka", czkawkaExe, "--work", workFolder }) psi.ArgumentList.Add(a);
+            if (drive != null)
+            {
+                psi.ArgumentList.Add("--drive");
+                psi.ArgumentList.Add(drive);
+            }
+            Process.Start(psi)?.Dispose();
+        }
     }
 }
