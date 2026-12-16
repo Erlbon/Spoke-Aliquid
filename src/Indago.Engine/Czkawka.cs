@@ -1,6 +1,6 @@
 // Spoke-Indago addition (16 Dec 2026, Roda cards 3290B 3291B): duplicates, empty folders and broken files, found by
 // czkawka_cli (MIT, github.com/qarmin/czkawka, checked at 12.0.2), a program of its own that Indago starts and whose
-// compact JSON it reads. czkawka is never given its delete switch: removing is RecycleBin's job (3294A).
+// compact JSON it reads. czkawka is never given its delete switch: removing is RecycleBinMover's job (3294A).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
