@@ -228,7 +228,7 @@ namespace Indago.Find
             var ticked = _rows.Where(r => r.Ticked).ToList();
             RemoveButton.IsEnabled = false;
             StatusLine.Text = $"Moving {ticked.Count:N0} to the Recycle Bin...";
-            var outcomes = await Task.Run(() => RecycleBin.Remove(ticked.Select(r => r.File.Path)));
+            var outcomes = await Task.Run(() => RecycleBinMover.Remove(ticked.Select(r => r.File.Path)));
             long moved = 0;
             int left = 0;
             for (int i = 0; i < ticked.Count; i++)

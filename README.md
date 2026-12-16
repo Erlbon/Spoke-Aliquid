@@ -54,7 +54,7 @@ Since 16 Dec 2026 (Roda cards 3290B-3296A), `RodaFind.exe --duplicates --czkawka
 program of its own and whose JSON it reads (`Czkawka.cs`). This repository carries no czkawka code: Roda fetches
 `czkawka_cli.exe` through its Spoke Manager and passes its path.
 
-- czkawka is never given its own delete switch. What you tick is moved by Indago itself (`RecycleBin.cs`), to the
+- czkawka is never given its own delete switch. What you tick is moved by Indago itself (`RecycleBinMover.cs`), to the
   Recycle Bin only: a file on a drive without one is left where it is, with the reason. Nothing is deleted for good.
 - In each group of duplicates every copy but the oldest starts ticked; a group with every copy ticked keeps its oldest.
 - It looks in your own folders (Documents, Pictures, Downloads, Desktop, Music, Videos), or with `--drive` in those on
