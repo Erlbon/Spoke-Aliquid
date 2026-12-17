@@ -27,6 +27,7 @@ namespace Indago.Find
         private Finder _finder = Finder.Duplicates;
         private List<string> _folders;
         private CancellationTokenSource _looking;
+        private bool _removing;
 
         public DuplicatesWindow(string czkawka, string drive, string work)
         {
@@ -59,20 +60,31 @@ namespace Indago.Find
         /// <summary>The folders picked with Change... last time (the Roda menu's window only); null when none.</summary>
         private List<string> Remembered()
         {
-            if (!File.Exists(FoldersFile)) return null;
-            var folders = File.ReadAllLines(FoldersFile).Where(Directory.Exists).ToList();
-            return folders.Count > 0 ? folders : null;
+            try
+            {
+                if (!File.Exists(FoldersFile)) return null;
+                var folders = File.ReadAllLines(FoldersFile).Where(Directory.Exists).ToList();
+                return folders.Count > 0 ? folders : null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return null; }
         }
 
         private void SetFolders(IEnumerable<string> folders)
         {
             _folders = folders.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            ShowFolders();
             if (_drive == null)
             {
-                Directory.CreateDirectory(_work);
-                File.WriteAllLines(FoldersFile, _folders);
+                try
+                {
+                    Directory.CreateDirectory(_work);
+                    File.WriteAllLines(FoldersFile, _folders);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    StatusLine.Text = $"These folders could not be remembered for next time: {ex.Message}";
+                }
             }
-            ShowFolders();
         }
 
         private void ShowFolders()
@@ -150,9 +162,10 @@ namespace Indago.Find
             }
             catch (OperationCanceledException)
             {
-                StatusLine.Text = "Stopped.";
+                if (_looking == looking) StatusLine.Text = "Stopped."; // not when a tab click has already started the next look
             }
-            catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is JsonException || ex is Win32Exception)
+            catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is JsonException || ex is Win32Exception
+                                       || ex is InvalidDataException || ex is UnauthorizedAccessException)
             {
                 StatusLine.Text = $"czkawka could not look: {ex.Message}";
             }
@@ -210,25 +223,25 @@ namespace Indago.Find
             long size = ticked.Sum(r => r.File.Size);
             CountLine.Text = _rows.Count == 0 ? "" : $"{_rows.Count:N0} rows, {ticked.Count:N0} ticked";
             RemoveText.Text = ticked.Count == 0 ? "Move to the Recycle Bin" : $"Move {ticked.Count:N0} to the Recycle Bin{(size > 0 ? $" ({SizeText.Format(size)})" : "")}";
-            RemoveButton.IsEnabled = ticked.Count > 0 && _looking == null;
+            RemoveButton.IsEnabled = ticked.Count > 0 && _looking == null && !_removing;
         }
 
         private async void Remove_Click(object sender, RoutedEventArgs e)
         {
             int kept = 0;
-            if (_finder == Finder.Duplicates)
-            {
-                // a group with every copy ticked keeps its oldest: removing duplicates never removes the file itself
-                foreach (var group in _rows.GroupBy(r => r.Group).Where(g => g.All(r => r.Ticked)))
-                {
-                    group.First().Ticked = false;
-                    kept++;
-                }
-            }
+            if (_finder == Finder.Duplicates) kept = DuplicateGroups.KeepOldest(_rows.GroupBy(r => r.Group), r => r.Ticked, r => r.Ticked = false);
             var ticked = _rows.Where(r => r.Ticked).ToList();
-            RemoveButton.IsEnabled = false;
+            _removing = true;
+            foreach (var button in new[] { DuplicatesTab, EmptyTab, BrokenTab, LookButton, RemoveButton }) button.IsEnabled = false;
             StatusLine.Text = $"Moving {ticked.Count:N0} to the Recycle Bin...";
-            var outcomes = await Task.Run(() => RecycleBinMover.Remove(ticked.Select(r => r.File.Path)));
+            IReadOnlyList<RemoveOutcome> outcomes;
+            try { outcomes = await Task.Run(() => RecycleBinMover.Remove(ticked.Select(r => r.File.Path))); }
+            finally
+            {
+                _removing = false;
+                foreach (var tab in new[] { DuplicatesTab, EmptyTab, BrokenTab }) tab.IsEnabled = true;
+                ShowFolders(); // sets the Look button as it was
+            }
             long moved = 0;
             int left = 0;
             for (int i = 0; i < ticked.Count; i++)
