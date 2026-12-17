@@ -23,7 +23,6 @@ namespace Indago.Engine.Ntfs
         internal const int ERROR_JOURNAL_NOT_ACTIVE = 1179;
         internal const int ERROR_JOURNAL_DELETE_IN_PROGRESS = 1178;
         internal const int ERROR_JOURNAL_ENTRY_DELETED = 1181;
-        internal const int ERROR_OPERATION_ABORTED = 995;
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         internal static extern SafeFileHandle CreateFile(string fileName, uint desiredAccess, uint shareMode,
@@ -36,9 +35,6 @@ namespace Indago.Engine.Ntfs
         [DllImport("kernel32.dll", SetLastError = true)]
         internal static extern unsafe bool DeviceIoControl(SafeFileHandle device, uint code, byte* inBuffer, int inSize,
             byte* outBuffer, int outSize, out int returned, IntPtr overlapped);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        internal static extern bool CancelIoEx(SafeFileHandle file, IntPtr overlapped);
 
         [StructLayout(LayoutKind.Sequential)]
         internal struct NativeOverlapped
