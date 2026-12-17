@@ -33,6 +33,7 @@ namespace Indago.Find
         private int _searchVersion;
         private string _driveLetters = "";
         private bool _wasSettled;
+        private bool _refreshing;
         private string _sortColumn;
         private bool _sortDescending;
         private GridViewColumnHeader _sortHeader;
@@ -60,24 +61,24 @@ namespace Indago.Find
             }
 
             _debounce.Tick += (s, e) => { _debounce.Stop(); RunSearch(); };
-            _poll.Tick += (s, e) => RefreshDrives();
+            _poll.Tick += async (s, e) => await RefreshDrivesAsync();
 
-            Loaded += (s, e) =>
+            Loaded += async (s, e) =>
             {
-                ConnectSource();
+                await ConnectSourceAsync();
                 if (!string.IsNullOrWhiteSpace(query))
                 {
                     QueryBox.Text = query;
                     QueryBox.CaretIndex = query.Length;
                 }
                 QueryBox.Focus();
-                RefreshDrives();
+                await RefreshDrivesAsync();
                 _poll.Start();
             };
             Closed += (s, e) => _source?.Dispose();
         }
 
-        private void ConnectSource()
+        private async Task ConnectSourceAsync()
         {
             if (WalkFolder != null)
             {
@@ -89,7 +90,7 @@ namespace Indago.Find
                 _source = new LocalSource(keepDeleted: true);
                 return;
             }
-            if (SearchPipe.HostRunning())
+            if (await Task.Run(SearchPipe.HostRunning))
             {
                 _source = new PipeSource();
                 TurnOffButton.Visibility = Visibility.Visible;
@@ -107,15 +108,21 @@ namespace Indago.Find
 
         // ------------------------------------------------------------------ drives
 
-        private void RefreshDrives()
+        private async Task RefreshDrivesAsync()
         {
-            if (_source == null) return;
-            var drives = _source.Drives();
-            if (_source is PipeSource && !_source.Available)
+            if (_source == null || _refreshing) return;
+            _refreshing = true;
+            var source = _source;
+            List<DriveStatus> drives;
+            try { drives = await Task.Run(source.Drives); } // the pipe connect can take 400 ms: not on the UI thread
+            finally { _refreshing = false; }
+            if (source != _source) return;
+            if (source is PipeSource && !source.Available)
             {
                 OffPanel.Visibility = Visibility.Visible;
                 TurnOffButton.Visibility = Visibility.Collapsed;
                 DriveLine.Text = "";
+                _poll.Interval = TimeSpan.FromMilliseconds(3000);
                 return;
             }
 
@@ -400,11 +407,14 @@ namespace Indago.Find
             window.ShowDialog();
         }
 
-        private void TurnOn_Click(object sender, RoutedEventArgs e)
+        private async void TurnOn_Click(object sender, RoutedEventArgs e)
         {
+            var button = (Button)sender;
+            button.IsEnabled = false;
             Cursor = Cursors.Wait;
-            bool ok = HostControl.TurnOn();
+            bool ok = await Task.Run(HostControl.TurnOn);
             Cursor = null;
+            button.IsEnabled = true;
             if (!ok)
             {
                 Message("Fast file search was not turned on (the administrator question was answered no, or the helper did not start).");
@@ -415,15 +425,21 @@ namespace Indago.Find
             OffPanel.Visibility = Visibility.Collapsed;
             TurnOffButton.Visibility = Visibility.Visible;
             _wasSettled = false;
-            RefreshDrives();
+            _poll.Interval = TimeSpan.FromMilliseconds(500);
+            await RefreshDrivesAsync();
         }
 
-        private void TurnOff_Click(object sender, RoutedEventArgs e)
+        private async void TurnOff_Click(object sender, RoutedEventArgs e)
         {
             var answer = MessageBox.Show(this, "Turn fast file search off? The helper stops now and no longer starts at logon. Roda's search box then finds programs only.",
                 "Find files", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes) return;
-            if (!HostControl.TurnOff())
+            TurnOffButton.IsEnabled = false;
+            Cursor = Cursors.Wait;
+            bool ok = await Task.Run(HostControl.TurnOff);
+            Cursor = null;
+            TurnOffButton.IsEnabled = true;
+            if (!ok)
             {
                 Message("Fast file search was not turned off (the administrator question was answered no).");
                 return;

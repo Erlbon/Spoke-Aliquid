@@ -37,8 +37,9 @@ namespace Indago.Engine
         public static bool TurnOn()
         {
             using var id = WindowsIdentity.GetCurrent();
-            if (!RunElevated("--install \"" + id.Name + "\"")) return false;
-            for (int i = 0; i < 40; i++)
+            bool? ran = RunElevated("--install \"" + id.Name + "\"");
+            if (ran == false) return false;
+            for (int i = 0; i < (ran == null ? 240 : 40); i++) // null: the install is still running, so wait for the helper longer
             {
                 if (SearchPipe.HostRunning()) return true;
                 Thread.Sleep(250);
@@ -68,9 +69,20 @@ namespace Indago.Engine
         public static bool Renew() => TurnOn();
 
         /// <summary>Stops the helper, removes the logon task and the protected copy.</summary>
-        public static bool TurnOff() => RunElevated("--uninstall");
+        public static bool TurnOff()
+        {
+            bool? ran = RunElevated("--uninstall");
+            if (ran != null) return ran.Value;
+            for (int i = 0; i < 240; i++) // still running after 30 s: wait for the helper to stop
+            {
+                if (!SearchPipe.HostRunning()) return true;
+                Thread.Sleep(250);
+            }
+            return false;
+        }
 
-        private static bool RunElevated(string arguments)
+        /// <summary>True or false when the elevated helper ended within 30 s after the UAC answer; null when it still runs.</summary>
+        private static bool? RunElevated(string arguments)
         {
             if (!File.Exists(HostExePath)) return false;
             try
@@ -82,8 +94,8 @@ namespace Indago.Engine
                     WindowStyle = ProcessWindowStyle.Hidden
                 });
                 if (p == null) return false;
-                p.WaitForExit(30000);
-                return p.HasExited && p.ExitCode == 0;
+                if (!p.WaitForExit(30000)) return null;
+                return p.ExitCode == 0;
             }
             catch (Win32Exception) { return false; } // 1223: the user said no
         }
