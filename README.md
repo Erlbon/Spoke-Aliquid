@@ -58,7 +58,7 @@ program of its own and whose JSON it reads (`Czkawka.cs`). This repository carri
   Recycle Bin only: a file on a drive without one is left where it is, with the reason. Nothing is deleted for good.
 - In each group of duplicates every copy but the oldest starts ticked; a group with every copy ticked keeps its oldest.
 - It looks in your own folders (Documents, Pictures, Downloads, Desktop, Music, Videos), or with `--drive` in those on
-  that drive; a whole drive is looked through without Windows' and the programs' own folders (`DuplicateFolders.cs`).
+  that drive; a whole drive is looked through without the folders at its root that hold Windows and the installed programs (Windows, Program Files, ProgramData, Windows.old, Recovery and the like: the list `FileIndex.SystemRootFolders`). Other install folders, such as `D:\Games`, are not left out (`DuplicateFolders.cs`).
 
 ## Build and test
 

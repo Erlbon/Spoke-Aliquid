@@ -72,6 +72,7 @@ namespace Indago.Tests
             Assert.Equal(new[] { @"E:\" }, whole);
             Assert.Contains(@"E:\Windows", DuplicateFolders.LeaveOut(whole));
             Assert.Contains(@"E:\Program Files", DuplicateFolders.LeaveOut(whole));
+            Assert.Contains(@"E:\Windows.old", DuplicateFolders.LeaveOut(whole));
             Assert.Empty(DuplicateFolders.LeaveOut(mine));
         }
 
