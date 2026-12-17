@@ -79,7 +79,11 @@ namespace Indago.Host
             string exe = Environment.ProcessPath;
             if (!HelperPlace.IsInside(exe, HelperPlace.Folder))
             {
-                StopRunning(); // a renewal: the earlier copy's files must be free
+                if (!StopRunning()) // a renewal: the earlier copy's files must be free, or the swap would leave it half deleted
+                {
+                    Trace("install: the helper that is running did not stop");
+                    return 2;
+                }
                 string problem = HelperPlace.Install(OwnFolder);
                 if (problem != null)
                 {
@@ -92,16 +96,17 @@ namespace Indago.Host
             return 0;
         }
 
-        /// <summary>Asks a running helper to stop and waits (up to ten seconds) until it has.</summary>
-        private static void StopRunning()
+        /// <summary>Asks a running helper to stop and waits (up to ten seconds) until it has. False when it still runs.</summary>
+        private static bool StopRunning()
         {
             SearchPipe.Ask(new PipeRequest { Op = "stop" });
             for (int i = 0; i < 40; i++)
             {
-                if (!Mutex.TryOpenExisting(@"Local\Roda.SearchHost" + SearchPipe.NameSuffix, out Mutex running)) return;
+                if (!Mutex.TryOpenExisting(@"Local\Roda.SearchHost" + SearchPipe.NameSuffix, out Mutex running)) return true;
                 running.Dispose();
                 Thread.Sleep(250);
             }
+            return false;
         }
 
         /// <summary>
