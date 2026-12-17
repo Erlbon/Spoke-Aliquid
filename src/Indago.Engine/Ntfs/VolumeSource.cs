@@ -20,8 +20,6 @@ namespace Indago.Engine.Ntfs
 
         public HandleVolumeSource(SafeFileHandle handle) { _handle = handle; }
 
-        public static HandleVolumeSource Open(char drive) => new HandleVolumeSource(NativeMethods.OpenVolume(drive));
-
         internal SafeFileHandle Handle => _handle;
 
         public unsafe int Read(Span<byte> buffer, long offset)
