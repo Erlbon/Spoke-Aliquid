@@ -30,8 +30,8 @@ namespace Indago.Engine
             public long Modified; // FILETIME UTC
         }
 
-        // Folders whose contents go last in the ranking (answer 828A).
-        private static readonly HashSet<string> SystemRootFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        // Folders whose contents go last in the ranking (answer 828A), and that a whole-drive duplicates scan leaves out.
+        internal static readonly HashSet<string> SystemRootFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Windows", "Program Files", "Program Files (x86)", "ProgramData", "$Recycle.Bin", "System Volume Information",
             "Windows.old", "Recovery", "$WinREAgent", "$SysReset", "$Windows.~BT", "$Windows.~WS", "MSOCache"
