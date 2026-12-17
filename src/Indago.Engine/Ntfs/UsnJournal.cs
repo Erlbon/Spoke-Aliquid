@@ -30,11 +30,8 @@ namespace Indago.Engine.Ntfs
         /// <summary>Raised (on the journal thread) when the journal was reset or wrapped past us: reload the drive.</summary>
         public event Action<UsnJournal> Lost;
 
-        private readonly int _bytesPerSector;
-
-        private UsnJournal(SafeFileHandle volume, FileIndex index, int recordSize, int bytesPerSector, ulong journalId, long nextUsn)
+        private UsnJournal(SafeFileHandle volume, FileIndex index, int recordSize, ulong journalId, long nextUsn)
         {
-            _bytesPerSector = bytesPerSector;
             _volume = volume;
             _index = index;
             _recordSize = recordSize;
@@ -64,7 +61,7 @@ namespace Indago.Engine.Ntfs
 
         public static UsnJournal Follow(SafeFileHandle volume, FileIndex index, NtfsBootSector boot, ulong journalId, long fromUsn)
         {
-            var j = new UsnJournal(volume, index, boot.RecordSize, boot.BytesPerSector, journalId, fromUsn);
+            var j = new UsnJournal(volume, index, boot.RecordSize, journalId, fromUsn);
             j._thread = new Thread(j.Loop) { IsBackground = true, Name = "Roda search journal " + index.Drive, Priority = ThreadPriority.BelowNormal };
             j._thread.Start();
             return j;
@@ -185,7 +182,7 @@ namespace Indago.Engine.Ntfs
             var buffer = output.AsSpan(12, length).ToArray();
             var copy = (byte[])buffer.Clone();
             // The record normally comes with its fixups already applied; apply them only when they are still there.
-            var use = MftRecordParser.ApplyFixup(copy, _bytesPerSector) ? copy : buffer;
+            var use = MftRecordParser.ApplyFixup(copy) ? copy : buffer;
             var rec = new MftRecord();
             return MftRecordParser.Parse(use, frn, rec) && rec.BaseRecord == 0 ? rec : null;
         }

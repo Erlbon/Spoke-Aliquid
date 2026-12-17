@@ -3,6 +3,7 @@ using Indago.Engine;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Pipes;
 using System.Threading;
 using Xunit;
 
@@ -47,6 +48,26 @@ namespace Indago.Tests
                 if (!host.HasExited) host.Kill();
                 SearchPipe.NameSuffix = "";
             }
+        }
+
+        [Fact]
+        public void AHelperThatAcceptsButNeverAnswersDoesNotHangTheCaller()
+        {
+            SearchPipe.NameSuffix = ".test-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                using var silent = new NamedPipeServerStream(SearchPipe.NameForCurrentUser(), PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous,
+                    4096, 4096); // with no buffer a write waits for the other side to read, and this side never does
+                var accepted = silent.WaitForConnectionAsync();
+
+                var watch = Stopwatch.StartNew();
+                var response = SearchPipe.Ask(new PipeRequest { Op = "status" }, connectTimeoutMs: 2000, readTimeoutMs: 300);
+
+                Assert.Null(response);
+                Assert.True(accepted.IsCompleted);
+                Assert.True(watch.ElapsedMilliseconds < 3000);
+            }
+            finally { SearchPipe.NameSuffix = ""; }
         }
     }
 }

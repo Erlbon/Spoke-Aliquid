@@ -98,12 +98,18 @@ namespace Indago.Engine
         {
             using var doc = JsonDocument.Parse(json);
             return doc.RootElement.EnumerateArray().Select(e => new BrokenFile(Entry(e), string.Join(", ",
-                e.GetProperty("errors").EnumerateObject().Where(x => x.Value.ValueKind == JsonValueKind.String).Select(x => x.Value.GetString())))).ToList();
+                Field(e, "errors").EnumerateObject().Where(x => x.Value.ValueKind == JsonValueKind.String).Select(x => x.Value.GetString())))).ToList();
         }
 
         private static FoundFile Entry(JsonElement e) => new FoundFile(
-            e.GetProperty("path").GetString(),
-            e.GetProperty("size").GetInt64(),
-            DateTimeOffset.FromUnixTimeSeconds(e.GetProperty("modified_date").GetInt64()).LocalDateTime);
+            Field(e, "path").GetString(),
+            Field(e, "size").GetInt64(),
+            DateTimeOffset.FromUnixTimeSeconds(Field(e, "modified_date").GetInt64()).LocalDateTime);
+
+        // czkawka's output is a boundary: a later release may rename or drop a field
+        private static JsonElement Field(JsonElement e, string name) =>
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var value)
+                ? value
+                : throw new InvalidDataException("czkawka's answer is not in the form expected");
     }
 }

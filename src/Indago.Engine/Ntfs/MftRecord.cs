@@ -26,8 +26,6 @@ namespace Indago.Engine.Ntfs
         public long Modified;
         /// <summary>Last write time from $FILE_NAME; fallback only.</summary>
         public long FileNameModified;
-        /// <summary>True when the record has an $ATTRIBUTE_LIST (some attributes live in extension records).</summary>
-        public bool HasAttributeList;
 
         public void Reset(long recordNumber)
         {
@@ -42,7 +40,6 @@ namespace Indago.Engine.Ntfs
             FileNameSize = -1;
             Modified = 0;
             FileNameModified = 0;
-            HasAttributeList = false;
         }
     }
 
@@ -61,7 +58,6 @@ namespace Indago.Engine.Ntfs
         public int ClusterSize;
         public long MftLcn;
         public int RecordSize;
-        public long TotalSectors;
 
         /// <summary>Returns null when the sector is not an NTFS boot sector.</summary>
         public static NtfsBootSector Parse(ReadOnlySpan<byte> s)
@@ -80,8 +76,7 @@ namespace Indago.Engine.Ntfs
                 BytesPerSector = bps,
                 ClusterSize = cluster,
                 MftLcn = BinaryPrimitives.ReadInt64LittleEndian(s.Slice(0x30)),
-                RecordSize = recordSize,
-                TotalSectors = BinaryPrimitives.ReadInt64LittleEndian(s.Slice(0x28))
+                RecordSize = recordSize
             };
         }
     }
@@ -97,8 +92,11 @@ namespace Indago.Engine.Ntfs
 
         private const uint FileMagic = 0x454C4946; // "FILE"
 
-        /// <summary>Puts back the last two bytes of every sector (the update sequence). False = torn or not a record.</summary>
-        public static bool ApplyFixup(Span<byte> rec, int bytesPerSector)
+        // NTFS protects a record every 512 bytes whatever the disk's sector size (also on 4096-byte-sector disks)
+        private const int FixupStride = 512;
+
+        /// <summary>Puts back the last two bytes of every 512 bytes (the update sequence). False = torn or not a record.</summary>
+        public static bool ApplyFixup(Span<byte> rec)
         {
             if (rec.Length < 48 || BinaryPrimitives.ReadUInt32LittleEndian(rec) != FileMagic) return false;
             int usaOffset = BinaryPrimitives.ReadUInt16LittleEndian(rec.Slice(4));
@@ -107,7 +105,7 @@ namespace Indago.Engine.Ntfs
             ushort usn = BinaryPrimitives.ReadUInt16LittleEndian(rec.Slice(usaOffset));
             for (int i = 1; i < usaCount; i++)
             {
-                int pos = i * bytesPerSector - 2;
+                int pos = i * FixupStride - 2;
                 if (pos + 2 > rec.Length) break;
                 if (BinaryPrimitives.ReadUInt16LittleEndian(rec.Slice(pos)) != usn) return false;
                 rec[pos] = rec[usaOffset + i * 2];
@@ -142,11 +140,7 @@ namespace Indago.Engine.Ntfs
                 bool nonResident = attr[8] != 0;
                 int nameLength = attr[9];
 
-                if (type == TypeAttributeList)
-                {
-                    into.HasAttributeList = true;
-                }
-                else if (!nonResident && (type == TypeStandardInformation || type == TypeFileName))
+                if (!nonResident && (type == TypeStandardInformation || type == TypeFileName))
                 {
                     if (TryResidentValue(attr, out var value))
                     {
