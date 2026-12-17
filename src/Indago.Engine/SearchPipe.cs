@@ -47,7 +47,7 @@ namespace Indago.Engine
         }
 
         /// <summary>Sends one request; null when the helper is not running or did not answer in time.</summary>
-        public static PipeResponse Ask(PipeRequest request, int connectTimeoutMs = 400)
+        public static PipeResponse Ask(PipeRequest request, int connectTimeoutMs = 400, int readTimeoutMs = 5000)
         {
             try
             {
@@ -57,7 +57,7 @@ namespace Indago.Engine
                 var writer = new StreamWriter(pipe, new UTF8Encoding(false), 4096, leaveOpen: true) { AutoFlush = true };
                 writer.WriteLine(JsonSerializer.Serialize(request, Json));
                 var reader = new StreamReader(pipe, new UTF8Encoding(false), false, 65536, leaveOpen: true);
-                string line = reader.ReadLine();
+                string line = reader.ReadLineAsync().WaitAsync(TimeSpan.FromMilliseconds(readTimeoutMs)).GetAwaiter().GetResult();
                 return line == null ? null : JsonSerializer.Deserialize<PipeResponse>(line, Json);
             }
             catch (TimeoutException) { return null; }
