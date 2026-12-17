@@ -180,7 +180,7 @@ namespace Indago.Host
             var user = WindowsIdentity.GetCurrent().User;
             string name = SearchPipe.NameFor(user);
             var security = new PipeSecurity();
-            security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, AccessControlType.Allow));
+            security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.ReadWrite | PipeAccessRights.Synchronize, AccessControlType.Allow));
             security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
                 PipeAccessRights.FullControl, AccessControlType.Allow));
 
@@ -204,8 +204,8 @@ namespace Indago.Host
                 NamedPipeServerStream pipe;
                 try
                 {
-                    // (.NET 6 has no FirstPipeInstance; the single-instance mutex and the pipe's access list do that job.)
-                    pipe = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 3, PipeTransmissionMode.Byte, PipeOptions.Asynchronous,
+                    var options = firstInstance ? PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance : PipeOptions.Asynchronous;
+                    pipe = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 3, PipeTransmissionMode.Byte, options,
                         64 * 1024, 64 * 1024, security);
                 }
                 catch (Exception ex)
