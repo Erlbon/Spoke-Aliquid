@@ -4,7 +4,7 @@ The file search for [Roda](https://github.com/Erlbon/Roda): it reads the NTFS fi
 follows their change journals, and finds files and folders by name as you type. *Indago* is Latin for "I track down,
 I search out". Like every Roda Spoke, it has a repository and a licence of its own: Apache 2.0. The one work by others it carries, the Jost typeface (SIL Open Font License 1.1), is in `THIRD-PARTY-NOTICES.md`.
 
-It only reads: nothing is ever written to a volume or a file, except where you copy found files to, and the files you send to the Recycle Bin from "Find duplicates".
+It never writes to a volume or changes a file of yours. What it does write: the copies you ask for (with `copy-log.txt` beside them), the czkawka work folder that Roda names with `--work` (czkawka's `<Finder>.json` and `folders.txt`, the folders you picked in "Find duplicates"), and, once you turn fast search on, the protected copy of the helper in `%ProgramFiles%\Roda\SearchHost`. The files you tick in "Find duplicates" are moved to the Recycle Bin.
 
 | Part | What it is |
 |---|---|
@@ -58,7 +58,7 @@ program of its own and whose JSON it reads (`Czkawka.cs`). This repository carri
   Recycle Bin only: a file on a drive without one is left where it is, with the reason. Nothing is deleted for good.
 - In each group of duplicates every copy but the oldest starts ticked; a group with every copy ticked keeps its oldest.
 - It looks in your own folders (Documents, Pictures, Downloads, Desktop, Music, Videos), or with `--drive` in those on
-  that drive; a whole drive is looked through without Windows' and the programs' own folders (`DuplicateFolders.cs`).
+  that drive; a whole drive is looked through without the folders at its root that hold Windows and the installed programs (Windows, Program Files, ProgramData, Windows.old, Recovery and the like: the list `FileIndex.SystemRootFolders`). Other install folders, such as `D:\Games`, are not left out (`DuplicateFolders.cs`).
 
 ## Build and test
 

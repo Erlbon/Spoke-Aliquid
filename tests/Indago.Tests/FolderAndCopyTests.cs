@@ -1,6 +1,7 @@
 // Moved to Spoke-Indago on 11 Dec 2026 from Roda (src/Roda.Search.Tests/FolderAndCopyTests.cs); the dates and cards below are Roda's.
 using Indago.Engine;
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Xunit;
@@ -85,6 +86,28 @@ namespace Indago.Tests
             var report = CopyService.Copy(plan, Path.Combine(_root, "out"));
             Assert.Equal(2, report.Copied);
             Assert.True(File.Exists(Path.Combine(_root, @"out\Pictures\Summer\b.jpg")));
+        }
+
+        [Fact]
+        public void AJunctionInsideACopiedFolderIsNotFollowedButListed()
+        {
+            Make(@"disk\Pictures\a.jpg");
+            Make(@"elsewhere\secret.txt");
+            string link = Path.Combine(_root, @"disk\Pictures\Linked");
+            using (var mklink = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{Path.Combine(_root, "elsewhere")}\"")
+                   { UseShellExecute = false, CreateNoWindow = true }))
+            {
+                mklink.WaitForExit();
+                Assert.Equal(0, mklink.ExitCode);
+            }
+            var folder = new SearchHit { Drive = 'C', Name = "Pictures", Folder = Path.Combine(_root, "disk"), IsDirectory = true };
+
+            var plan = CopyService.Plan(new[] { folder }, keepPath: false);
+            var report = CopyService.Copy(plan, Path.Combine(_root, "out"));
+
+            Assert.Equal(1, report.Copied);
+            Assert.Equal(link, Assert.Single(report.Failed).Path);
+            Assert.Contains("Linked", File.ReadAllText(report.LogPath));
         }
 
         [Fact]

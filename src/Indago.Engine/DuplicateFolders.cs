@@ -1,7 +1,8 @@
 // Spoke-Indago addition (16 Dec 2026, Roda card 3296A): where the duplicates window looks unless told otherwise: the
 // user's own folders. From Roda's "Free up space on X:" (3293B) only those on that drive; a drive that has none of
-// them is looked through whole. Wherever a whole drive is looked through, Windows' and the programs' own folders are
-// left out: they must never be offered for removal.
+// them is looked through whole. Wherever a whole drive is looked through, the folders in FileIndex.SystemRootFolders
+// (Windows, Program Files, ProgramData, Windows.old, Recovery and the like, at the drive's root) are left out. Other
+// install folders, such as D:\Games, are not: they are offered like any other folder.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,8 +13,6 @@ namespace Indago.Engine
 {
     public static class DuplicateFolders
     {
-        private static readonly string[] SystemFolders = { "Windows", "Program Files", "Program Files (x86)", "ProgramData", "$Recycle.Bin" };
-
         private static readonly Guid Downloads = new Guid("374DE290-123F-4565-9164-39C4925E467B");
 
         public static IReadOnlyList<string> Default(string drive) => Choose(UserFolders(), drive);
@@ -29,7 +28,7 @@ namespace Indago.Engine
         /// <summary>For every whole drive among <paramref name="folders"/>, its Windows and program folders.</summary>
         public static IReadOnlyList<string> LeaveOut(IEnumerable<string> folders) =>
             folders.Where(f => string.Equals(Path.GetPathRoot(f), f, StringComparison.OrdinalIgnoreCase))
-                   .SelectMany(root => SystemFolders.Select(s => Path.Combine(root, s)))
+                   .SelectMany(root => FileIndex.SystemRootFolders.Select(s => Path.Combine(root, s)))
                    .ToList();
 
         /// <summary>Documents, Pictures, Downloads, Desktop, Music and Videos, those that exist, each once.</summary>

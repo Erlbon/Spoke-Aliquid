@@ -30,8 +30,8 @@ namespace Indago.Engine
             public long Modified; // FILETIME UTC
         }
 
-        // Folders whose contents go last in the ranking (answer 828A).
-        private static readonly HashSet<string> SystemRootFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        // Folders whose contents go last in the ranking (answer 828A), and that a whole-drive duplicates scan leaves out.
+        internal static readonly HashSet<string> SystemRootFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Windows", "Program Files", "Program Files (x86)", "ProgramData", "$Recycle.Bin", "System Volume Information",
             "Windows.old", "Recovery", "$WinREAgent", "$SysReset", "$Windows.~BT", "$Windows.~WS", "MSOCache"
@@ -41,6 +41,7 @@ namespace Indago.Engine
         private Entry[] _entries = Array.Empty<Entry>();
         private char[] _pool = new char[1 << 16];
         private int _poolUsed;
+        private int _poolWasted;
 
         public FileIndex(char drive, bool keepDeleted)
         {
@@ -156,8 +157,7 @@ namespace Indago.Engine
                 ref Entry e = ref _entries[i];
                 if ((e.Flags & EntryFlags.Used) == 0) continue;
                 bool metafile = i < 24 && i != RootRecord;
-                bool underExtend = e.Parent == ExtendRecord;
-                if (metafile || underExtend || (e.NameLength == 0 && i != RootRecord))
+                if (metafile || IsUnderExtend(e.Parent) || (e.NameLength == 0 && i != RootRecord))
                 {
                     e.Flags = EntryFlags.None;
                     continue;
@@ -170,6 +170,17 @@ namespace Indago.Engine
             root.Parent = RootRecord;
             Count = count;
             MarkSystemFolders();
+        }
+
+        /// <summary>True when the folder is $Extend or lies anywhere below it. Follows Parent even through entries already cleared.</summary>
+        private bool IsUnderExtend(int parent)
+        {
+            int guard = 0;
+            for (int p = parent; p >= 0 && p < _entries.Length && p != RootRecord && guard++ < 512; p = _entries[p].Parent)
+            {
+                if (p == ExtendRecord) return true;
+            }
+            return false;
         }
 
         private void MarkSystemFolders()
@@ -221,17 +232,59 @@ namespace Indago.Engine
                 bool wasNew = (e.Flags & EntryFlags.Used) == 0 || (e.Flags & EntryFlags.Deleted) != 0;
                 e.Flags = EntryFlags.Used | (isDirectory ? EntryFlags.Directory : 0);
                 e.Parent = parent is >= 0 and <= int.MaxValue ? (int)parent : -1;
-                if (!NameSpan(e).SequenceEqual(name.AsSpan())) SetName(ref e, name);
+                if (!NameSpan(e).SequenceEqual(name.AsSpan()))
+                {
+                    _poolWasted += e.NameLength;
+                    SetName(ref e, name);
+                }
                 if (isDirectory) e.Size = 0;
                 else if (size >= 0) e.Size = size;
                 if (modified != 0) e.Modified = modified;
                 bool system = isDirectory && ((e.Parent == RootRecord && SystemRootFolders.Contains(name))
                                                || name.Equals("AppData", StringComparison.OrdinalIgnoreCase));
                 if (system) e.Flags |= EntryFlags.System;
-                if (e.Parent == ExtendRecord) { e.Flags = EntryFlags.None; return; }
-                if (wasNew) Count++;
+                if (IsUnderExtend(e.Parent)) Free(ref e);
+                else if (wasNew) Count++;
+                CompactPoolIfWasteful();
             }
             finally { _lock.ExitWriteLock(); }
+        }
+
+        /// <summary>Drops the entry and counts its name as waste in the pool.</summary>
+        private void Free(ref Entry e)
+        {
+            _poolWasted += e.NameLength;
+            e.NameOffset = 0;
+            e.NameLength = 0;
+            e.Flags = EntryFlags.None;
+        }
+
+        // The pool only grows as names are added: when over half of it is names nobody uses (and that is more than the
+        // 64 K characters a pool starts with), it is rebuilt.
+        private void CompactPoolIfWasteful()
+        {
+            if (_poolWasted <= _poolUsed / 2 || _poolWasted < 1 << 16) return;
+            int live = 0;
+            for (int i = 0; i < _entries.Length; i++)
+                if ((_entries[i].Flags & EntryFlags.Used) != 0) live += _entries[i].NameLength;
+            var pool = new char[Math.Max(1 << 16, live)];
+            int used = 0;
+            for (int i = 0; i < _entries.Length; i++)
+            {
+                ref Entry e = ref _entries[i];
+                if ((e.Flags & EntryFlags.Used) == 0)
+                {
+                    e.NameOffset = 0; // no longer inside the new pool
+                    e.NameLength = 0;
+                    continue;
+                }
+                _pool.AsSpan(e.NameOffset, e.NameLength).CopyTo(pool.AsSpan(used));
+                e.NameOffset = used;
+                used += e.NameLength;
+            }
+            _pool = pool;
+            _poolUsed = used;
+            _poolWasted = 0;
         }
 
         public void Remove(long record)
@@ -243,8 +296,9 @@ namespace Indago.Engine
                 ref Entry e = ref _entries[record];
                 if ((e.Flags & EntryFlags.Used) == 0 || (e.Flags & EntryFlags.Deleted) != 0) return;
                 if (KeepDeleted) e.Flags |= EntryFlags.Deleted;
-                else e.Flags = EntryFlags.None;
+                else Free(ref e);
                 Count--;
+                CompactPoolIfWasteful();
             }
             finally { _lock.ExitWriteLock(); }
         }

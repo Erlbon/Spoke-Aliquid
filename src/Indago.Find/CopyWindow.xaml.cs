@@ -26,6 +26,7 @@ namespace Indago.Find
         private readonly CancellationTokenSource _cancel = new CancellationTokenSource();
         private CopyPlan _plan;
         private string _runFolder;
+        private string _planText;
         private bool _running;
 
         internal CopyWindow(List<SearchHit> hits, bool toStick, string folder)
@@ -54,7 +55,8 @@ namespace Indago.Find
             Loaded += async (s, e) => await PlanAsync();
             Closing += (s, e) =>
             {
-                if (_running) { _cancel.Cancel(); e.Cancel = true; }
+                _cancel.Cancel();                 // also ends a plan that is still being counted
+                if (_running) e.Cancel = true;
             };
         }
 
@@ -66,7 +68,8 @@ namespace Indago.Find
             }
             catch (OperationCanceledException) { return; }
             string unlisted = _plan.Unlistable.Count > 0 ? $" {_plan.Unlistable.Count} folder(s) below could not be opened." : "";
-            PlanText.Text = $"{_plan.Items.Count:N0} files, {SizeText.Format(_plan.TotalBytes)}.{unlisted}";
+            _planText = $"{_plan.Items.Count:N0} files, {SizeText.Format(_plan.TotalBytes)}.{unlisted}";
+            PlanText.Text = _planText;
             GoText.Text = $"Copy {_plan.Items.Count:N0} files ({SizeText.Format(_plan.TotalBytes)})";
             UpdateInto();
         }
@@ -90,10 +93,11 @@ namespace Indago.Find
                 IntoText.Text = first == null ? _runFolder + @"\" : Path.Combine(_runFolder, Path.GetDirectoryName(first) ?? "") + @"\";
                 if (StickBox.SelectedItem is Choice<DriveStatus> c && _plan != null && _plan.TotalBytes > c.Value.TotalBytes)
                 {
-                    PlanText.Text += "  Not enough free space on this stick.";
+                    PlanText.Text = _planText + "  Not enough free space on this stick.";
                     GoButton.IsEnabled = false;
                     return;
                 }
+                if (_plan != null) PlanText.Text = _planText;
             }
             else
             {

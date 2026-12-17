@@ -9,7 +9,9 @@ namespace Indago.Tests
 {
     /// <summary>
     /// Builds a tiny NTFS volume image in memory: a boot sector and a $MFT of 64 records of 1 KB, split over two
-    /// fragments (records 0-31 at cluster 4, records 32-63 at cluster 20), with update-sequence fixups like a real disk.
+    /// fragments (records 0-31 at cluster 4, records 32-63 after them), with update-sequence fixups like a real disk.
+    /// With the defaults: 512-byte sectors and 1 KB records. Disks with 4096-byte sectors (and 4096-byte records) are
+    /// made with <c>new FakeNtfs(4096, 4096)</c>: the fixups stay every 512 bytes.
     /// </summary>
     internal sealed class FakeNtfs
     {
@@ -17,38 +19,46 @@ namespace Indago.Tests
         public const int Cluster = 4096;
         public const int RecordSize = 1024;
         public const int Records = 64;
+        private const int FixupStride = 512; // NTFS's, whatever the disk's sector size
         private const ushort Usn = 0x0007;
 
-        private readonly byte[] _image = new byte[32 * Cluster];
+        private readonly byte[] _image;
+        private readonly int _recordSize;
+        private readonly int _secondFragment; // cluster where records 32-63 start
         private readonly Dictionary<int, byte[]> _records = new Dictionary<int, byte[]>();
 
         public static long Time(int y, int m, int d) => new DateTime(y, m, d, 12, 0, 0, DateTimeKind.Utc).ToFileTimeUtc();
 
-        public FakeNtfs()
+        public FakeNtfs(int sector = Sector, int recordSize = RecordSize)
         {
+            _recordSize = recordSize;
+            int fragment = Records / 2 * recordSize / Cluster; // clusters per fragment: 8 for 1 KB records
+            _secondFragment = 4 + fragment + 8;
+            _image = new byte[(_secondFragment + fragment + 4) * Cluster];
+
             // Boot sector.
             Encoding.ASCII.GetBytes("NTFS    ").CopyTo(_image, 3);
-            BinaryPrimitives.WriteUInt16LittleEndian(_image.AsSpan(0x0B), Sector);
-            _image[0x0D] = Cluster / Sector;
-            BinaryPrimitives.WriteInt64LittleEndian(_image.AsSpan(0x28), _image.Length / Sector);
+            BinaryPrimitives.WriteUInt16LittleEndian(_image.AsSpan(0x0B), (ushort)sector);
+            _image[0x0D] = (byte)(Cluster / sector);
+            BinaryPrimitives.WriteInt64LittleEndian(_image.AsSpan(0x28), _image.Length / sector);
             BinaryPrimitives.WriteInt64LittleEndian(_image.AsSpan(0x30), 4);
-            _image[0x40] = unchecked((byte)(sbyte)-10); // 2^10 = 1024-byte records
+            _image[0x40] = unchecked((byte)(sbyte)-System.Numerics.BitOperations.Log2((uint)recordSize)); // 2^n-byte records
 
             // Record 0: $MFT with its two fragments.
-            var mftRuns = new byte[] { 0x11, 0x08, 0x04, 0x11, 0x08, 0x10, 0x00 };
-            Add(0, R(inUse: true, dir: false).Si(Time(2020, 1, 1)).Fn(5, "$MFT", 3).DataNonResident(mftRuns, Records * RecordSize));
+            var mftRuns = new byte[] { 0x11, (byte)fragment, 0x04, 0x11, (byte)fragment, (byte)(_secondFragment - 4), 0x00 };
+            Add(0, R(inUse: true, dir: false).Si(Time(2020, 1, 1)).Fn(5, "$MFT", 3).DataNonResident(mftRuns, Records * recordSize));
         }
 
         public FakeNtfs Add(int number, RecordBuilder rec)
         {
-            _records[number] = rec.Build(number);
+            _records[number] = rec.Build(number, _recordSize);
             return this;
         }
 
         /// <summary>Breaks a record's update sequence, like a write torn by a power cut.</summary>
         public FakeNtfs Tear(int number)
         {
-            _records[number][Sector - 1] ^= 0xFF;
+            _records[number][FixupStride - 1] ^= 0xFF;
             return this;
         }
 
@@ -57,7 +67,7 @@ namespace Indago.Tests
             foreach (var kv in _records)
             {
                 int n = kv.Key;
-                long offset = n < 32 ? 4L * Cluster + n * RecordSize : 20L * Cluster + (n - 32) * RecordSize;
+                long offset = n < 32 ? 4L * Cluster + (long)n * _recordSize : (long)_secondFragment * Cluster + (long)(n - 32) * _recordSize;
                 kv.Value.CopyTo(_image, offset);
             }
             return _image;
@@ -154,28 +164,30 @@ namespace Indago.Tests
 
             private static int Align8(int n) => (n + 7) & ~7;
 
-            public byte[] Build(int number)
+            public byte[] Build(int number, int recordSize)
             {
-                var rec = new byte[RecordSize];
+                var rec = new byte[recordSize];
+                int usaCount = 1 + recordSize / FixupStride;
+                int firstAttribute = Align8(0x30 + usaCount * 2); // 0x38 for 1 KB records
                 Encoding.ASCII.GetBytes("FILE").CopyTo(rec, 0);
                 BinaryPrimitives.WriteUInt16LittleEndian(rec.AsSpan(4), 0x30);                // update sequence offset
-                BinaryPrimitives.WriteUInt16LittleEndian(rec.AsSpan(6), 1 + RecordSize / Sector); // its count
+                BinaryPrimitives.WriteUInt16LittleEndian(rec.AsSpan(6), (ushort)usaCount);    // its count
                 BinaryPrimitives.WriteUInt16LittleEndian(rec.AsSpan(0x10), 1);
-                BinaryPrimitives.WriteUInt16LittleEndian(rec.AsSpan(0x14), 0x38);
+                BinaryPrimitives.WriteUInt16LittleEndian(rec.AsSpan(0x14), (ushort)firstAttribute);
                 BinaryPrimitives.WriteUInt16LittleEndian(rec.AsSpan(0x16), (ushort)((_inUse ? 1 : 0) | (_dir ? 2 : 0)));
-                BinaryPrimitives.WriteUInt32LittleEndian(rec.AsSpan(0x1C), RecordSize);
+                BinaryPrimitives.WriteUInt32LittleEndian(rec.AsSpan(0x1C), (uint)recordSize);
                 BinaryPrimitives.WriteUInt64LittleEndian(rec.AsSpan(0x20), (ulong)_base);
                 BinaryPrimitives.WriteUInt32LittleEndian(rec.AsSpan(0x2C), (uint)number);
-                int off = 0x38;
+                int off = firstAttribute;
                 foreach (var a in _attrs) { a.CopyTo(rec, off); off += a.Length; }
                 BinaryPrimitives.WriteUInt32LittleEndian(rec.AsSpan(off), 0xFFFFFFFF);
                 BinaryPrimitives.WriteUInt32LittleEndian(rec.AsSpan(0x18), (uint)(off + 8));
 
                 // Fixup: save the last two bytes of each sector in the array, put the sequence number there instead.
                 BinaryPrimitives.WriteUInt16LittleEndian(rec.AsSpan(0x30), Usn);
-                for (int i = 1; i <= RecordSize / Sector; i++)
+                for (int i = 1; i <= recordSize / FixupStride; i++)
                 {
-                    int pos = i * Sector - 2;
+                    int pos = i * FixupStride - 2;
                     rec[0x30 + i * 2] = rec[pos];
                     rec[0x30 + i * 2 + 1] = rec[pos + 1];
                     BinaryPrimitives.WriteUInt16LittleEndian(rec.AsSpan(pos), Usn);

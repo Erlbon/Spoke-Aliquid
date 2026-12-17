@@ -21,6 +21,8 @@ namespace Indago.Engine
         public List<CopyItem> Items { get; } = new List<CopyItem>();
         /// <summary>Folders found below chosen folders that could not be opened (listed in the log).</summary>
         public List<string> Unlistable { get; } = new List<string>();
+        /// <summary>Junctions and symbolic links to folders below chosen folders: not followed, listed in the log.</summary>
+        public List<string> Skipped { get; } = new List<string>();
         public long TotalBytes => Items.Sum(i => i.Size);
     }
 
@@ -74,6 +76,7 @@ namespace Indago.Engine
                             if ((info.Attributes & FileAttributes.Directory) != 0)
                             {
                                 if ((info.Attributes & FileAttributes.ReparsePoint) == 0) stack.Push((info.FullName, childRel));
+                                else plan.Skipped.Add(info.FullName);
                             }
                             else if (seen.Add(info.FullName))
                             {
@@ -165,6 +168,7 @@ namespace Indago.Engine
                 }
             }
             foreach (var dir in plan.Unlistable) report.Failed.Add((dir, "Folder could not be opened"));
+            foreach (var dir in plan.Skipped) report.Failed.Add((dir, "A link to another folder: not followed"));
             report.LogPath = WriteLog(report, plan);
             return report;
         }

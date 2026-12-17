@@ -36,6 +36,8 @@ namespace Indago.Tests
                 .Add(34, R(true, true).Si(Time(2025, 1, 1)).Fn(25, "AppData", 3))
                 .Add(35, R(true, false).Si(Time(2026, 12, 1)).Fn(34, "tax 2025 cache.tmp", 3).DataResident(1))
                 .Add(36, R(true, false).Si(Time(2026, 12, 1)).Fn(25, "torn.txt", 3).DataResident(1))
+                .Add(41, R(true, true).Si(Time(2020, 1, 1)).Fn(11, "$TxfLog", 3))
+                .Add(42, R(true, false).Si(Time(2020, 1, 1)).Fn(41, "$TxfLog.blf", 3).DataResident(8))
                 .Add(50, R(true, false).Si(Time(2026, 5, 5)).Fn(25, "second fragment.txt", 3).DataResident(7));
             if (tearOne) v.Tear(36);
             return v.Image();
@@ -142,6 +144,51 @@ namespace Indago.Tests
             Assert.Empty(Find(e, "$MFT"));
             Assert.Empty(Find(e, "UsnJrnl"));
             Assert.Empty(Find(e, "Extend"));
+            Assert.Empty(Find(e, "Txf"));   // a folder below $Extend and the file in it
+        }
+
+        [Fact]
+        public void ARecordOnADiskWith4096ByteSectorsIsReadWhole()
+        {
+            // the name runs across the 512-byte mark of the record, where NTFS keeps its update-sequence check
+            string longName = new string('n', 150) + ".txt";
+            var volume = new FakeNtfs(sector: 4096, recordSize: 4096)
+                .Add(5, R(true, true).Si(Time(2020, 1, 1)).Fn(5, ".", 3))
+                .Add(24, R(true, true).Si(Time(2025, 1, 1)).Fn(5, "Users", 3))
+                .Add(26, R(true, false).Si(Time(2026, 4, 14)).Fn(24, longName, 3).DataResident(10))
+                .Image();
+
+            var reader = new MftReader(new MemoryVolumeSource(volume));
+            reader.Open();
+            Assert.Equal(4096, reader.Boot.BytesPerSector);
+            Assert.Equal(4096, reader.Boot.RecordSize);
+
+            var e = new SearchEngine(false, false);
+            e.AddReady(Load(volume));
+            var hit = Assert.Single(Find(e, "nnnn"));
+            Assert.Equal(longName, hit.Name);
+            Assert.Equal(@"C:\Users", hit.Folder);
+        }
+
+        [Fact]
+        public void ThePoolOfNamesDoesNotGrowForEverWhileFilesComeAndGo()
+        {
+            var index = Load(SampleVolume());
+            index.Upsert(61, 25, "survivor.txt", false, 1, 1);
+            long before = index.MemoryBytes;
+            string pad = new string('x', 40);
+            for (int i = 0; i < 100_000; i++)
+            {
+                index.Upsert(60, 25, $"build {i} {pad}.obj", false, 1, 1);
+                if (i % 2 == 0) index.Remove(60);
+            }
+
+            Assert.True(index.MemoryBytes < before + MB, $"the index grew from {before} to {index.MemoryBytes} bytes");
+            var e = new SearchEngine(false, false);
+            e.AddReady(index);
+            Assert.Equal(@"C:\Users\Ola\survivor.txt", Assert.Single(Find(e, "survivor")).FullPath);
+            Assert.Equal("Tax return 2025.pdf", Assert.Single(Find(e, "*.pdf")).Name);
+            Assert.Equal("build 99999 " + pad + ".obj", Assert.Single(Find(e, "build 99999")).Name);
         }
 
         [Fact]

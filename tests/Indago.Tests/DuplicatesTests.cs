@@ -5,6 +5,8 @@ using Indago.Engine;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace Indago.Tests
@@ -52,6 +54,73 @@ namespace Indago.Tests
         }
 
         [Fact]
+        public void AChangedJsonFieldIsReportedAsOneKindOfError()
+        {
+            Assert.Throws<InvalidDataException>(() => Czkawka.Read(Finder.Duplicates, """{"10":[[{"path":"C:\\a","size":10,"modified":1},{"path":"C:\\b","size":10,"modified":1}]]}"""));
+            Assert.Throws<InvalidDataException>(() => Czkawka.Read(Finder.BrokenFiles, """[{"path":"C:\\a","modified_date":1,"size":1}]"""));
+        }
+
+        [Fact]
+        public void AGroupWithEveryCopyTickedKeepsItsOldest()
+        {
+            var everyCopy = new[] { new Copy(true), new Copy(true), new Copy(true) };
+            var oldestKept = new[] { new Copy(false), new Copy(true) };
+
+            int kept = DuplicateGroups.KeepOldest(new[] { everyCopy, oldestKept }, c => c.Ticked, c => c.Ticked = false);
+
+            Assert.Equal(1, kept);
+            Assert.Equal(new[] { false, true, true }, everyCopy.Select(c => c.Ticked));
+            Assert.Equal(new[] { false, true }, oldestKept.Select(c => c.Ticked));
+        }
+
+        private sealed class Copy
+        {
+            public Copy(bool ticked) => Ticked = ticked;
+            public bool Ticked { get; set; }
+        }
+
+        private string FakeCzkawka(params string[] lines)
+        {
+            string path = Path.Combine(_root, "czkawka_cli.cmd");
+            File.WriteAllText(path, string.Join(Environment.NewLine, new[] { "@echo off" }.Concat(lines)));
+            return path;
+        }
+
+        [Fact]
+        public async Task CzkawkaFailingIsReportedWithItsOwnWords()
+        {
+            string exe = FakeCzkawka("echo boom 1>&2", "exit /b 3");
+
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                Czkawka.RunAsync(exe, Finder.Duplicates, new[] { _root }, Array.Empty<string>(), Path.Combine(_root, "work"), CancellationToken.None));
+
+            Assert.Contains("code 3", error.Message);
+            Assert.Contains("boom", error.Message);
+        }
+
+        [Fact]
+        public async Task StoppingALookKillsCzkawka()
+        {
+            string held = Path.Combine(_root, "held.txt");
+            string exe = FakeCzkawka("ping -n 60 127.0.0.1 > \"" + held + "\"");   // ping keeps held.txt open while it runs
+            using var stop = new CancellationTokenSource();
+            var look = Czkawka.RunAsync(exe, Finder.Duplicates, new[] { _root }, Array.Empty<string>(), Path.Combine(_root, "work"), stop.Token);
+            for (int i = 0; i < 100 && !File.Exists(held); i++) await Task.Delay(50);
+            Assert.True(File.Exists(held), "the fake czkawka did not start");
+
+            stop.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => look);
+
+            bool freed = false;
+            for (int i = 0; i < 60 && !freed; i++)
+            {
+                try { File.Delete(held); freed = true; }
+                catch (IOException) { await Task.Delay(50); }
+            }
+            Assert.True(freed, "czkawka is still running after Stop");
+        }
+
+        [Fact]
         public void CzkawkaIsNeverAskedToDelete()
         {
             var args = Czkawka.Arguments(Finder.Duplicates, new[] { @"C:\A", @"D:\" }, new[] { @"D:\Windows" }, @"C:\w\out.json");
@@ -72,6 +141,7 @@ namespace Indago.Tests
             Assert.Equal(new[] { @"E:\" }, whole);
             Assert.Contains(@"E:\Windows", DuplicateFolders.LeaveOut(whole));
             Assert.Contains(@"E:\Program Files", DuplicateFolders.LeaveOut(whole));
+            Assert.Contains(@"E:\Windows.old", DuplicateFolders.LeaveOut(whole));
             Assert.Empty(DuplicateFolders.LeaveOut(mine));
         }
 

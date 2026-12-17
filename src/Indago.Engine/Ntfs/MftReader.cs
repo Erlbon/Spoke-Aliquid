@@ -31,7 +31,7 @@ namespace Indago.Engine.Ntfs
 
             int recSize = Boot.RecordSize;
             var rec0 = ReadRaw(Boot.MftLcn * Boot.ClusterSize, recSize);
-            if (!MftRecordParser.ApplyFixup(rec0, Boot.BytesPerSector))
+            if (!MftRecordParser.ApplyFixup(rec0))
                 throw new InvalidDataException("The first record of the file table is damaged.");
 
             var pieces = MftRecordParser.ReadDataRuns(rec0);
@@ -44,7 +44,7 @@ namespace Indago.Engine.Ntfs
             {
                 var buf = new byte[recSize];
                 if (ReadVirtual(extra * recSize, buf) < recSize) continue;
-                if (!MftRecordParser.ApplyFixup(buf, Boot.BytesPerSector)) continue;
+                if (!MftRecordParser.ApplyFixup(buf)) continue;
                 pieces.AddRange(MftRecordParser.ReadDataRuns(buf).Where(p => p.LowestVcn != 0));
                 SetExtents(pieces);
             }
@@ -89,7 +89,7 @@ namespace Indago.Engine.Ntfs
                 for (int i = 0; i < records; i++)
                 {
                     var span = buffer.AsSpan(i * recSize, recSize);
-                    if (!MftRecordParser.ApplyFixup(span, Boot.BytesPerSector)) continue;
+                    if (!MftRecordParser.ApplyFixup(span)) continue;
                     if (MftRecordParser.Parse(span, firstRecord + i, record)) onRecord(record);
                 }
                 progress?.Invoke((double)(pos + want) / total);
