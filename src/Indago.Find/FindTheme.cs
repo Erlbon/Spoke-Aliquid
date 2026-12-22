@@ -1,6 +1,7 @@
 // Moved to Spoke-Indago on 11 Dec 2026 from Roda (src/Roda.Find/FindTheme.cs); the dates and cards below are Roda's.
 // Roda addition (3 Dec 2026, Erlend's 858B/859A). Licensed under the Apache License 2.0, like the rest of this tree.
-// The Find files window follows the theme picked in Roda Settings, like Roda's own windows: at start it reads the
+// The Find files window follows the theme picked in Roda Settings, like Roda's own windows. Roda passes the theme's file
+// (--theme-file, 22 Dec 2026). Started by anything else, such as Ianitor's panel on the stick, the window reads the
 // theme's name from Roda's settings.json and loads that theme's file (Themes\<name>.xaml beside RodaFind.exe, which sits
 // beside Roda.exe, or %LOCALAPPDATA%\Roda\Themes), then copies the colours it needs from it onto the window's own
 // keys in App.xaml. The keys are used as DynamicResource, so the copy takes. Read once when the window opens (859A):
@@ -40,16 +41,20 @@ namespace Indago.Find
             ("DeletedBack", "RodaBarAttention"),
         };
 
-        public static void Apply(ResourceDictionary target)
+        /// <param name="file">The theme file Roda named; null to look for Roda's theme here.</param>
+        public static void Apply(ResourceDictionary target, string file)
         {
             try
             {
                 // Roda change (6 Dec 2026, 1883B): old saved names map to the new files (Ianitor Light is Light.xaml);
                 // Dark is the base colours, which App.xaml already has
-                string name = ThemeNames.ToDisplay(ReadThemeName());
-                if (name == ThemeNames.Dark) return;
-                string file = FindThemeFile(name);
-                if (file == null) return;
+                if (file == null)
+                {
+                    string name = ThemeNames.ToDisplay(ReadThemeName());
+                    if (name == ThemeNames.Dark) return;
+                    file = FindThemeFile(name);
+                    if (file == null) return;
+                }
                 foreach (var (mine, colour) in ColoursFrom(File.ReadAllText(file))) target[mine] = new SolidColorBrush(colour);
             }
             catch

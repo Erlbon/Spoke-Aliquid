@@ -148,8 +148,8 @@ namespace Indago.Host
         }
 
         /// <summary>
-        /// Run by Roda's setup after it has replaced Roda's files, as the user. Exit codes: 0 nothing to do or done;
-        /// 3 the protected copy is older than Roda's (renewing it needs administrator rights: HostControl.Renew).
+        /// Run as the user by Roda's setup, and by Roda after it has put a newer Indago in place. Exit codes:
+        /// 0 nothing to do or done; 3 the protected copy is older than Roda's (renewing it needs administrator rights: --install).
         /// </summary>
         private static int AfterUpdate()
         {

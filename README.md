@@ -34,17 +34,23 @@ from 3 Dec 2026, Roda's item 4c, cards 821-833) and moved here on 11 Dec 2026. T
 Comments still give Roda's dates and card numbers: the decisions behind them are in Roda's `docs/ROADMAP.md`.
 
 **The names on the PC stay Roda's**: `RodaSearchHost.exe`, `RodaFind.exe`, the task "Roda search", the pipe and its
-mutex. A PC where Roda already set up the helper keeps working, and Roda finds the programs where they always were.
+mutex. A PC where Roda already set up the helper keeps working.
 
 ## How Roda uses it
 
-Roda holds this repository as a git submodule in `Spokes/Spoke-Indago`. Roda's own search parts stay in Roda
-(`Roda.Search.Shell`: the search box in the menu bar and "Find files..." in the Roda menu). They use `Indago.Engine`
-in Roda's process, as Roda uses Spoke-Capio and Spoke-Fanum: Spoke-Indago is Apache 2.0 like Roda. `Roda.exe`
-references `RodaFind.exe` and `RodaSearchHost.exe`, so both are built and published beside it.
+As separate programs. Roda loads none of this code: it starts `RodaFind.exe` and `RodaSearchHost.exe`, and asks the
+helper over the pipe. A release of Indago can therefore be put in place without a new Roda. Between the two:
 
-`RodaFind` matches Roda's look: it reads the theme name from Roda's `settings.json` and copies colours from Roda's
-theme files (`FindTheme.cs`). Without Roda it keeps its own dark colours.
+| What | Where |
+|---|---|
+| The pipe `Roda.Search.<user's SID>` | One JSON line each way (`SearchPipe.cs`, `SearchQuery.cs`). The helper that answers can be older than the Roda or the window that asks, so fields are added, never renamed or removed |
+| `RodaFind.exe` | `--query <text>`, `--theme-file <Roda theme .xaml>`, and the "Find duplicates" arguments below. Without `--theme-file` it reads the theme from Roda's `settings.json` itself (`FindTheme.cs`), as when Ianitor's panel starts it; without Roda it keeps its own dark colours |
+| `RodaSearchHost.exe` | `--install <user>` (as administrator), and `--after-update`, whose exit code 3 means the protected copy is another version and `--install` renews it |
+| `part.json` | The channel these rules make up, and the oldest Roda that follows them. A change that breaks them needs a new channel number |
+
+Roda's setup carries a starting copy of both programs, built from the git submodule `Spokes/Spoke-Indago`, so search
+works on a new or offline PC. Roda's Spokes page puts a newer release in a folder of its own, and Roda runs whichever
+of the two is newer.
 
 ## Find duplicates and czkawka
 
@@ -68,6 +74,10 @@ dotnet test  Spoke-Indago.slnx -p:Platform=x64
 ```
 
 On Linux or macOS, add `-p:EnableWindowsTargeting=true` to compile; the tests need Windows to run.
+
+**A release.** `pack.ps1` makes `release\Spoke-Indago-<version>-win-x64.zip` (both programs with their .NET runtime,
+`part.json` and the licences) and its `SHA256SUMS`; the version is in `Directory.Build.props`. Put both files on a GitHub
+release tagged `v<version>`.
 
 **The Windows PE build.** `-p:IndagoPE=true` (or Roda's `-p:RodaPE=true`) defines `INDAGO_PE`: `RodaFind` then runs
 the engine inside its window (in Windows PE it runs as SYSTEM, which can read the volumes), shows deleted files on a
