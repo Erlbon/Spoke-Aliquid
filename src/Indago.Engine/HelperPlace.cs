@@ -111,7 +111,7 @@ namespace Indago.Engine
 
         /// <summary>
         /// True when the protected copy holds the same helper as the one in this folder (Roda's own). False after an
-        /// update of Roda: the task then still runs the older, protected copy until it is renewed.
+        /// update: the task then still runs the older, protected copy until it is renewed.
         /// </summary>
         public static bool SameAs(string sourceFolder) => SameAs(sourceFolder, Folder);
 
