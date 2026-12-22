@@ -6,7 +6,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <Platforms>x64;AnyCPU</Platforms>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0</Version>
+    <Version>0.1.0.1</Version>
     <Company>Spoke-Indago</Company>
     <Product>Spoke-Indago</Product>
     <Copyright>Copyright 2026 the Spoke-Indago contributors</Copyright>
