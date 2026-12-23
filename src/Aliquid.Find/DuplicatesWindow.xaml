@@ -18,7 +18,7 @@
             <Button x:Name="LookButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="Look_Click">
                 <StackPanel Orientation="Horizontal">
                     <Path Style="{StaticResource Icon}" Data="{StaticResource IconSearch}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
-                    <TextBlock x:Name="LookText" Text="Look" />
+                    <TextBlock x:Name="LookText" Text="Search" />
                 </StackPanel>
             </Button>
             <Button x:Name="ChangeButton" DockPanel.Dock="Right" Click="Change_Click" ToolTip="Add or remove folders and drives">

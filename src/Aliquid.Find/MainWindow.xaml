@@ -27,7 +27,7 @@
             <ComboBox x:Name="AgeBox" Grid.Column="4" MinWidth="150" SelectionChanged="Filter_Changed" ToolTip="When the file was last changed" />
             <CheckBox x:Name="DeletedBox" Grid.Column="5" Margin="12,0,0,0" Content="Show deleted files" Visibility="Collapsed"
                       Checked="Filter_Changed" Unchecked="Filter_Changed"
-                      ToolTip="Deleted files still listed in the file table. They cannot be copied from here." />
+                      ToolTip="Deleted files still listed in the file table. You cannot copy them from here." />
         </Grid>
 
         <!-- Desktop only: the helper is off -->
@@ -41,7 +41,7 @@
                     </StackPanel>
                 </Button>
                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
-                           Text="Fast file search is off. Turning it on starts a small helper at each logon that reads the drives' file tables into memory (needs one administrator yes). No index file is written." />
+                           Text="Fast file search is off. When it is on, a small helper starts each time you sign in. It reads the drives' file tables into memory and writes no index file. Windows asks for administrator rights once." />
             </DockPanel>
         </Border>
 
@@ -50,10 +50,10 @@
         <!-- Bottom line: count and buttons -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button x:Name="TurnOffButton" Click="TurnOff_Click" Visibility="Collapsed" ToolTip="Stop the helper and remove its logon task">
+                <Button x:Name="TurnOffButton" Click="TurnOff_Click" Visibility="Collapsed" ToolTip="Stop the helper. It no longer starts when you sign in.">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconPower}" Margin="0,0,6,0" />
-                        <TextBlock Text="Turn off fast search" />
+                        <TextBlock Text="Turn off fast file search" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="OpenButton" Click="Open_Click" IsEnabled="False">
@@ -88,7 +88,7 @@
                     <GridView AllowsColumnReorder="True">
                         <GridViewColumn Width="36">
                             <GridViewColumn.Header>
-                                <CheckBox x:Name="AllBox" Click="AllBox_Click" ToolTip="Choose all rows" />
+                                <CheckBox x:Name="AllBox" Click="AllBox_Click" ToolTip="Tick all rows" />
                             </GridViewColumn.Header>
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
