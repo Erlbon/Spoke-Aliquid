@@ -1,23 +1,23 @@
-# Packages Spoke-Indago into release\Spoke-Indago-<version>-win-x64.zip + SHA256SUMS, the files Roda's Spokes page reads.
+# Packages Spoke-Aliquid into release\Spoke-Aliquid-<version>-win-x64.zip + SHA256SUMS, the files Roda's Spokes page reads.
 # -MaxCpu caps the build's threads (0: no cap).
 param([int]$MaxCpu = 0)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
 $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup[0].Version
-$name = "Spoke-Indago-$version-win-x64"
+$name = "Spoke-Aliquid-$version-win-x64"
 if (Test-Path release) { Remove-Item release -Recurse -Force }
 $dir = Join-Path $PSScriptRoot "release\$name"
 
 $cap = if ($MaxCpu -gt 0) { @("-m:$MaxCpu", '-nr:false', '-p:UseSharedCompilation=false') } else { @() }
-foreach ($project in 'Indago.Host', 'Indago.Find') {
+foreach ($project in 'Aliquid.Host', 'Aliquid.Find') {
     dotnet publish "src\$project\$project.csproj" -c Release -r win-x64 --self-contained true -o $dir -p:DebugType=none @cap
     if ($LASTEXITCODE -ne 0) { throw "Publishing $project failed." }
 }
 Copy-Item LICENSE, THIRD-PARTY-NOTICES.md, README.md, part.json $dir
 
 # without its deps.json a program looks for an installed .NET and quits with no window
-foreach ($need in 'RodaFind.exe', 'RodaFind.deps.json', 'RodaSearchHost.exe', 'RodaSearchHost.deps.json', 'Indago.Engine.dll') {
+foreach ($need in 'RodaFind.exe', 'RodaFind.deps.json', 'RodaSearchHost.exe', 'RodaSearchHost.deps.json', 'Aliquid.Engine.dll') {
     if (-not (Test-Path (Join-Path $dir $need))) { throw "$need is missing from the package." }
 }
 
