@@ -88,7 +88,7 @@ namespace Aliquid.Find
         public bool IsDirectory => Hit.IsDirectory;
         public bool IsDeleted => Hit.IsDeleted;
         public bool CanChoose => !Hit.IsDeleted;
-        public string DeletedNote => Hit.IsDeleted ? "deleted - recover it with Unformat or PhotoRec" : null;
+        public string DeletedNote => Hit.IsDeleted ? "deleted - try Salvage or PhotoRec-I to get it back" : null;
 
         public bool Chosen
         {

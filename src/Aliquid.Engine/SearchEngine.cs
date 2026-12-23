@@ -109,7 +109,7 @@ namespace Aliquid.Engine
                     st.Entries = n;
                     Raise();
                 });
-                Finish(slot, index, "walk", sw, tableProblem == null ? null : "File table not readable (" + tableProblem + "); folders walked instead");
+                Finish(slot, index, "walk", sw, tableProblem == null ? null : "The file table could not be read (" + tableProblem + ")");
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -150,7 +150,7 @@ namespace Aliquid.Engine
             {
                 CloseHandle(slot);
             }
-            Finish(slot, index, "table", sw, journal || !_followJournal ? null : "No change journal on this drive: not kept current");
+            Finish(slot, index, "table", sw, journal || !_followJournal ? null : "no change journal, so later changes on this drive do not show");
         }
 
         private void Finish(DriveSlot slot, FileIndex index, string method, Stopwatch sw, string message)
