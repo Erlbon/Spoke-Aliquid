@@ -1,21 +1,21 @@
 <Project>
-  <!-- Spoke-Indago's own build settings. When Roda builds Indago from its submodule (Spokes/Spoke-Indago), this file is
+  <!-- Spoke-Aliquid's own build settings. When Roda builds Aliquid from its submodule (Spokes/Spoke-Aliquid), this file is
        the one MSBuild finds, not Roda's, so nothing of Roda's build reaches in here except properties passed on the
        command line (such as -p:RodaPE=true). -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Platforms>x64;AnyCPU</Platforms>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0.1</Version>
-    <Company>Spoke-Indago</Company>
-    <Product>Spoke-Indago</Product>
-    <Copyright>Copyright 2026 the Spoke-Indago contributors</Copyright>
+    <Version>0.1.0.2</Version>
+    <Company>Spoke-Aliquid</Company>
+    <Product>Spoke-Aliquid</Product>
+    <Copyright>Copyright 2026 the Spoke-Aliquid contributors</Copyright>
   </PropertyGroup>
 
-  <!-- The Windows PE build (Roda's RodaPE, for the Ianitor rescue stick): -p:RodaPE=true or -p:IndagoPE=true defines
-       INDAGO_PE. RodaFind then runs the engine inside its window (SYSTEM can read the volumes), shows deleted files on a
+  <!-- The Windows PE build (Roda's RodaPE, for the Ianitor rescue stick): -p:RodaPE=true or -p:AliquidPE=true defines
+       ALIQUID_PE. RodaFind then runs the engine inside its window (SYSTEM can read the volumes), shows deleted files on a
        tick, copies to the stick and reads the stick's settings first. -->
-  <PropertyGroup Condition="'$(RodaPE)'=='true' or '$(IndagoPE)'=='true'">
-    <DefineConstants>$(DefineConstants);INDAGO_PE</DefineConstants>
+  <PropertyGroup Condition="'$(RodaPE)'=='true' or '$(AliquidPE)'=='true'">
+    <DefineConstants>$(DefineConstants);ALIQUID_PE</DefineConstants>
   </PropertyGroup>
 </Project>
