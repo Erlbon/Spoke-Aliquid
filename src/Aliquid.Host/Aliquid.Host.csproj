@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RodaSearchHost.exe (822A): the desktop build's elevated helper. Started at logon by the Task Scheduler task
+       "Roda search" (HighestAvailable), reads the internal drives' file tables, follows their change journals and
+       answers Roda over a pipe only the logged-on user can open. No window. Desktop build only; the PE build runs the
+       engine inside the search window. The program, task and pipe names stay Roda's, so PCs that have them keep
+       working. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>RodaSearchHost</AssemblyName>
+    <RootNamespace>Aliquid.Host</RootNamespace>
+    <!-- Self-contained like Roda.exe, so its runtimeconfig.json names the runtime beside it (includedFrameworks) and no
+         installed .NET is asked for. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Aliquid.Engine\Aliquid.Engine.csproj" />
+  </ItemGroup>
+
+</Project>
