@@ -243,13 +243,14 @@ namespace Aliquid.Find
                 ShowFolders(); // sets the Look button as it was
             }
             long moved = 0;
-            int left = 0;
+            int left = 0, permanent = 0;
             for (int i = 0; i < ticked.Count; i++)
             {
                 ticked[i].Ticked = false;
                 if (outcomes[i].LeftBecause == null)
                 {
-                    moved += ticked[i].File.Size;
+                    if (outcomes[i].DeletedPermanently) permanent++;
+                    else moved += ticked[i].File.Size;
                     _rows.Remove(ticked[i]);
                 }
                 else
@@ -260,8 +261,9 @@ namespace Aliquid.Find
             }
             if (_finder == Finder.Duplicates)
                 foreach (var alone in _rows.GroupBy(r => r.Group).Where(g => g.Count() == 1).Select(g => g.First()).ToList()) _rows.Remove(alone);
-            int gone = ticked.Count - left;
+            int gone = ticked.Count - left - permanent;
             StatusLine.Text = $"{gone:N0} moved to the Recycle Bin{(moved > 0 ? $" ({SizeText.Format(moved)})" : "")}."
+                + (permanent > 0 ? $" Windows deleted {permanent:N0} permanently: {(permanent == 1 ? "it is" : "they are")} not in the Recycle Bin." : "")
                 + (left > 0 ? $" {left:N0} left where they were; the note says why." : "")
                 + (kept > 0 ? $" Every copy was ticked in {kept:N0} {(kept == 1 ? "group" : "groups")}, so the oldest copy stayed." : "");
             UpdateCount();

@@ -56,8 +56,9 @@ A PC where Roda already set up the helper keeps working. Names of its own would 
 - Spoke-Aliquid never gives czkawka its delete switch. It moves the ticked files itself (`RecycleBinMover.cs`), and it
   leaves a file on a drive that has no Recycle Bin.
 - The move uses `FOF_WANTNUKEWARNING`: when Windows cannot recycle a file, for example because it is too large, Windows
-  asks before it deletes the file permanently. If the user answers yes, the window counts that file as moved to the
-  Recycle Bin.
+  asks before it deletes the file permanently. Windows does not report the answer, so
+  `RecycleBinContents.cs` reads the Recycle Bin after the move, and the window says how many files are not in it. If the
+  bin cannot be read, the window counts the files as moved.
 - `DuplicateFolders.cs` chooses the folders. With `--drive` it takes the user's own folders on that drive. In a whole
   drive it leaves out the root folders in `FileIndex.SystemRootFolders`.
 
