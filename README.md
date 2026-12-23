@@ -40,7 +40,7 @@ Roda's search box then finds programs only.
 - If you tick every copy in a group, the oldest copy stays.
 - If a drive has no Recycle Bin, its files stay where they are. The note in the list gives the reason.
 - If a file is too large for the Recycle Bin, Windows asks if you want to delete it permanently. If you answer yes, you
-  cannot get the file back from the Recycle Bin.
+  cannot get the file back from the Recycle Bin. The window then says how many files Windows deleted permanently.
 
 The window searches your own folders: Documents, Pictures, Downloads, Desktop, Music and Videos. Press **Change...** to
 add or remove folders and drives.

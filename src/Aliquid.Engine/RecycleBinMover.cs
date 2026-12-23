@@ -1,18 +1,21 @@
 // Spoke-Aliquid addition (16 Dec 2026, Roda card 3294A): what the duplicates window removes goes to the Recycle Bin,
 // and only there. A file on a drive without one (a USB stick, a network drive, a drive set to "don't move files to the
-// Recycle Bin") is left where it is, with the reason. Nothing is ever deleted for good.
+// Recycle Bin") is left where it is, with the reason. Windows can still
+// ask to delete one permanently (too big for the bin); after a "yes" there, the outcome says so.
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 
 namespace Aliquid.Engine
 {
-    /// <summary>One file or folder the window asked to remove: <see cref="LeftBecause"/> is null when it went to the
-    /// Recycle Bin, else why it is still where it was.</summary>
-    public sealed record RemoveOutcome(string Path, string LeftBecause);
+    /// <summary>One file or folder the window asked to remove: <see cref="LeftBecause"/> is null when it is gone
+    /// from its place, else why it is still there. <see cref="DeletedPermanently"/>: it is gone, and not in the Recycle
+    /// Bin. False too when the bin could not be read.</summary>
+    public sealed record RemoveOutcome(string Path, string LeftBecause, bool DeletedPermanently = false);
 
     public static class RecycleBinMover
     {
@@ -23,14 +26,26 @@ namespace Aliquid.Engine
         // instead of deleting for good; a "no" there leaves the file, which Remove then reports
         internal const ushort Flags = FOF_ALLOWUNDO | FOF_WANTNUKEWARNING | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
 
-        public static IReadOnlyList<RemoveOutcome> Remove(IEnumerable<string> paths) => Remove(paths, HasRecycleBin, Recycle);
+        public static IReadOnlyList<RemoveOutcome> Remove(IEnumerable<string> paths) => Remove(paths, HasRecycleBin, Recycle, RecycleBinContents.Since);
 
-        internal static IReadOnlyList<RemoveOutcome> Remove(IEnumerable<string> paths, Func<string, bool> hasBin, Func<string, bool> recycle)
+        internal static IReadOnlyList<RemoveOutcome> Remove(IEnumerable<string> paths, Func<string, bool> hasBin, Func<string, bool> recycle,
+            Func<string, DateTime, IReadOnlyList<string>> binSince)
         {
+            DateTime since = DateTime.UtcNow.AddSeconds(-2); // FAT keeps times to 2 seconds
             var outcomes = new List<RemoveOutcome>();
             foreach (string path in paths)
             {
                 outcomes.Add(new RemoveOutcome(path, Why(path)));
+            }
+            var gone = Enumerable.Range(0, outcomes.Count).Where(i => outcomes[i].LeftBecause == null);
+            foreach (var drive in gone.GroupBy(i => Path.GetPathRoot(Path.GetFullPath(outcomes[i].Path)), StringComparer.OrdinalIgnoreCase).ToList())
+            {
+                var inBin = binSince(drive.Key, since);
+                if (inBin == null) continue;
+                var indexes = drive.ToList();
+                bool[] found = RecycleBinContents.Match(indexes.Select(i => Path.GetFullPath(outcomes[i].Path)).ToList(), inBin);
+                for (int n = 0; n < indexes.Count; n++)
+                    if (!found[n]) outcomes[indexes[n]] = outcomes[indexes[n]] with { DeletedPermanently = true };
             }
             return outcomes;
 
