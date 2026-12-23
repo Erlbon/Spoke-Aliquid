@@ -68,9 +68,9 @@ namespace Aliquid.Find
             }
             catch (OperationCanceledException) { return; }
             string unlisted = _plan.Unlistable.Count > 0 ? $" {_plan.Unlistable.Count} folder(s) below could not be opened." : "";
-            _planText = $"{_plan.Items.Count:N0} files, {SizeText.Format(_plan.TotalBytes)}.{unlisted}";
+            _planText = $"{_plan.Items.Count:N0} {Files(_plan.Items.Count)}, {SizeText.Format(_plan.TotalBytes)}.{unlisted}";
             PlanText.Text = _planText;
-            GoText.Text = $"Copy {_plan.Items.Count:N0} files ({SizeText.Format(_plan.TotalBytes)})";
+            GoText.Text = $"Copy {_plan.Items.Count:N0} {Files(_plan.Items.Count)} ({SizeText.Format(_plan.TotalBytes)})";
             UpdateInto();
         }
 
@@ -139,11 +139,13 @@ namespace Aliquid.Find
             NowText.Text = "";
             string failed = result.Failed.Count > 0 ? $" {result.Failed.Count:N0} not copied (listed in copy-log.txt)." : "";
             string stopped = result.Cancelled ? " Stopped before the end." : "";
-            PlanText.Text = $"Copied {result.Copied:N0} files ({SizeText.Format(result.CopiedBytes)}).{failed}{stopped}";
+            PlanText.Text = $"Copied {result.Copied:N0} {Files(result.Copied)} ({SizeText.Format(result.CopiedBytes)}).{failed}{stopped}";
             CancelText.Text = "Close";
             CancelIcon.Data = (System.Windows.Media.Geometry)FindResource("IconClose");
             OpenButton.Visibility = Visibility.Visible;
         }
+
+        private static string Files(int count) => count == 1 ? "file" : "files";
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {

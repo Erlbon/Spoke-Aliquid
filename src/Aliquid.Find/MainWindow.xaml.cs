@@ -153,7 +153,7 @@ namespace Aliquid.Find
                         ? $"{d.Letter}: reading..."
                         : $"{d.Letter}: reading {(int)(d.Progress * 100)}%";
                 case DriveState.Ready:
-                    string how = d.Method == "walk" ? " (folders walked)" : "";
+                    string how = d.Method == "walk" ? " (read folder by folder)" : "";
                     string note = string.IsNullOrEmpty(d.Message) ? "" : " - " + d.Message;
                     return $"{d.Letter}: {d.Entries:N0} files and folders{how}{note}";
                 case DriveState.Locked:
@@ -302,7 +302,7 @@ namespace Aliquid.Find
                 string shown = r.TotalMatches > r.Hits.Count ? $"{r.Hits.Count:N0} shown of {r.TotalMatches:N0} found" : $"{r.TotalMatches:N0} found";
                 var chosen = Chosen().ToList();
                 string pick = chosen.Count > 0
-                    ? $", {chosen.Count:N0} chosen ({SizeText.Format(chosen.Where(c => !c.IsDirectory).Sum(c => c.Hit.Size))}{(chosen.Any(c => c.IsDirectory) ? " + folders" : "")})"
+                    ? $", {chosen.Count:N0} ticked ({SizeText.Format(chosen.Where(c => !c.IsDirectory).Sum(c => c.Hit.Size))}{(chosen.Any(c => c.IsDirectory) ? " + folders" : "")})"
                     : "";
                 CountLine.Text = $"{shown} in {r.ElapsedMs / 1000:0.00} s{pick}";
             }
@@ -417,7 +417,7 @@ namespace Aliquid.Find
             button.IsEnabled = true;
             if (!ok)
             {
-                Message("Fast file search was not turned on (the administrator question was answered no, or the helper did not start).");
+                Message("Fast file search is still off. The helper did not get administrator rights, or it did not start.");
                 return;
             }
             _source?.Dispose();
@@ -431,7 +431,7 @@ namespace Aliquid.Find
 
         private async void TurnOff_Click(object sender, RoutedEventArgs e)
         {
-            var answer = MessageBox.Show(this, "Turn fast file search off? The helper stops now and no longer starts at logon. Roda's search box then finds programs only.",
+            var answer = MessageBox.Show(this, "Turn fast file search off? The helper stops now and no longer starts when you sign in. Roda's search box then finds programs only.",
                 "Find files", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes) return;
             TurnOffButton.IsEnabled = false;
@@ -441,7 +441,7 @@ namespace Aliquid.Find
             TurnOffButton.IsEnabled = true;
             if (!ok)
             {
-                Message("Fast file search was not turned off (the administrator question was answered no).");
+                Message("Fast file search is still on. Try again, and allow administrator rights when Windows asks.");
                 return;
             }
             TurnOffButton.Visibility = Visibility.Collapsed;
