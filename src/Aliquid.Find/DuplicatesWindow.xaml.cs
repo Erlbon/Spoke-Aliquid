@@ -89,7 +89,7 @@ namespace Aliquid.Find
 
         private void ShowFolders()
         {
-            FoldersLine.Text = _folders.Count == 0 ? "Look in: nothing yet; add a folder with Change..." : "Look in: " + string.Join(", ", _folders.Select(Shown));
+            FoldersLine.Text = _folders.Count == 0 ? "Search in: no folders yet. Add a folder with Change..." : "Search in: " + string.Join(", ", _folders.Select(Shown));
             FoldersLine.ToolTip = string.Join(Environment.NewLine, _folders);
             LookButton.IsEnabled = _folders.Count > 0 && File.Exists(_czkawka);
         }
@@ -109,7 +109,7 @@ namespace Aliquid.Find
             var add = new MenuItem { Header = "Add a folder or drive..." };
             add.Click += (s, a) =>
             {
-                using var dialog = new System.Windows.Forms.FolderBrowserDialog { Multiselect = true, Description = "Folders and drives to look in" };
+                using var dialog = new System.Windows.Forms.FolderBrowserDialog { Multiselect = true, Description = "Folders and drives to search" };
                 if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK) SetFolders(_folders.Concat(dialog.SelectedPaths));
             };
             menu.Items.Add(add);
@@ -155,7 +155,7 @@ namespace Aliquid.Find
             using var looking = _looking = new CancellationTokenSource();
             LookText.Text = "Stop";
             ChangeButton.IsEnabled = false;
-            StatusLine.Text = $"Looking for {What}... Nothing is moved while it looks.";
+            StatusLine.Text = $"Searching for {What}... The search moves no files.";
             try
             {
                 Fill(await Czkawka.RunAsync(_czkawka, _finder, _folders, DuplicateFolders.LeaveOut(_folders), _work, looking.Token));
@@ -167,14 +167,14 @@ namespace Aliquid.Find
             catch (Exception ex) when (ex is InvalidOperationException || ex is IOException || ex is JsonException || ex is Win32Exception
                                        || ex is InvalidDataException || ex is UnauthorizedAccessException)
             {
-                StatusLine.Text = $"czkawka could not look: {ex.Message}";
+                StatusLine.Text = $"The search for {What} failed: {ex.Message}";
             }
             finally
             {
                 if (_looking == looking)   // not when a tab click has already started the next look
                 {
                     _looking = null;
-                    LookText.Text = "Look";
+                    LookText.Text = "Search";
                     ChangeButton.IsEnabled = true;
                     UpdateCount();
                 }
@@ -194,15 +194,15 @@ namespace Aliquid.Find
                         for (int i = 0; i < group.Count; i++) _rows.Add(new DuplicateRow(group[i], key, i > 0));
                     }
                     long freed = result.Groups.Sum(g => g[0].Size * (g.Count - 1));
-                    StatusLine.Text = result.Groups.Count == 0 ? "No duplicates found." : $"{result.Groups.Count:N0} {(result.Groups.Count == 1 ? "file has" : "files have")} copies; {SizeText.Format(freed)} could be freed.";
+                    StatusLine.Text = result.Groups.Count == 0 ? "No duplicates found." : $"{result.Groups.Count:N0} {(result.Groups.Count == 1 ? "file has" : "files have")} copies; you can free {SizeText.Format(freed)}. Every copy except the oldest is ticked: check the list before you move the files.";
                     break;
                 case Finder.EmptyFolders:
                     foreach (string folder in result.EmptyFolders) _rows.Add(new DuplicateRow(new FoundFile(folder, 0, DateTime.MinValue), null, false));
-                    StatusLine.Text = result.EmptyFolders.Count == 0 ? "No empty folders found." : $"{result.EmptyFolders.Count:N0} empty folders.";
+                    StatusLine.Text = result.EmptyFolders.Count == 0 ? "No empty folders found." : $"{result.EmptyFolders.Count:N0} empty {(result.EmptyFolders.Count == 1 ? "folder" : "folders")}.";
                     break;
                 default:
                     foreach (var broken in result.Broken) _rows.Add(new DuplicateRow(broken.File, null, false) { Note = broken.Reason });
-                    StatusLine.Text = result.Broken.Count == 0 ? "No broken files found." : $"{result.Broken.Count:N0} files that will not open. The note says what is wrong.";
+                    StatusLine.Text = result.Broken.Count == 0 ? "No broken files found." : $"{result.Broken.Count:N0} {(result.Broken.Count == 1 ? "file does" : "files do")} not open. The note says what is wrong.";
                     break;
             }
         }
@@ -243,13 +243,14 @@ namespace Aliquid.Find
                 ShowFolders(); // sets the Look button as it was
             }
             long moved = 0;
-            int left = 0;
+            int left = 0, permanent = 0;
             for (int i = 0; i < ticked.Count; i++)
             {
                 ticked[i].Ticked = false;
                 if (outcomes[i].LeftBecause == null)
                 {
-                    moved += ticked[i].File.Size;
+                    if (outcomes[i].DeletedPermanently) permanent++;
+                    else moved += ticked[i].File.Size;
                     _rows.Remove(ticked[i]);
                 }
                 else
@@ -260,10 +261,11 @@ namespace Aliquid.Find
             }
             if (_finder == Finder.Duplicates)
                 foreach (var alone in _rows.GroupBy(r => r.Group).Where(g => g.Count() == 1).Select(g => g.First()).ToList()) _rows.Remove(alone);
-            int gone = ticked.Count - left;
+            int gone = ticked.Count - left - permanent;
             StatusLine.Text = $"{gone:N0} moved to the Recycle Bin{(moved > 0 ? $" ({SizeText.Format(moved)})" : "")}."
+                + (permanent > 0 ? $" Windows deleted {permanent:N0} permanently: {(permanent == 1 ? "it is" : "they are")} not in the Recycle Bin." : "")
                 + (left > 0 ? $" {left:N0} left where they were; the note says why." : "")
-                + (kept > 0 ? $" In {kept:N0} groups every copy was ticked; the oldest copy of each was kept." : "");
+                + (kept > 0 ? $" Every copy was ticked in {kept:N0} {(kept == 1 ? "group" : "groups")}, so the oldest copy stayed." : "");
             UpdateCount();
         }
 

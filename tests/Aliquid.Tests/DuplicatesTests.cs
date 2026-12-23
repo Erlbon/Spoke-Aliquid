@@ -152,7 +152,7 @@ namespace Aliquid.Tests
             File.WriteAllText(file, "x");
             bool handed = false;
 
-            var outcome = Assert.Single(RecycleBinMover.Remove(new[] { file }, hasBin: _ => false, recycle: _ => handed = true));
+            var outcome = Assert.Single(RecycleBinMover.Remove(new[] { file }, hasBin: _ => false, recycle: _ => handed = true, binSince: (_, _) => null));
 
             Assert.False(handed);
             Assert.True(File.Exists(file));
@@ -166,7 +166,7 @@ namespace Aliquid.Tests
             File.WriteAllText(file, "x");
 
             // Windows said yes but the file is still there (a "no" to its own question, say): reported, not counted as gone
-            var outcome = Assert.Single(RecycleBinMover.Remove(new[] { file }, hasBin: _ => true, recycle: _ => true));
+            var outcome = Assert.Single(RecycleBinMover.Remove(new[] { file }, hasBin: _ => true, recycle: _ => true, binSince: (_, _) => null));
 
             Assert.Equal("Windows did not move it to the Recycle Bin", outcome.LeftBecause);
             Assert.NotEqual(0, RecycleBinMover.Flags & 0x40);    // FOF_ALLOWUNDO: to the Recycle Bin

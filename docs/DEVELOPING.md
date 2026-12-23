@@ -1,0 +1,104 @@
+# Spoke-Aliquid for developers
+
+Back to the [README](../README.md).
+
+## The parts
+
+| Part | What it is |
+|---|---|
+| `Aliquid.Engine` | The engine, a .NET 10 library: the NTFS file-table reader and change-journal follower (`Ntfs`), the index in memory, queries, the folder walk for drives without NTFS (or whose file table cannot be read), the copy service, and the pipe |
+| `RodaSearchHost.exe` (`Aliquid.Host`) | The background helper. It starts at sign-in with the highest rights, through the Task Scheduler task "Roda search". It keeps the internal drives' index and answers over a pipe that only the signed-in user can open. It has no window |
+| `RodaFind.exe` (`Aliquid.Find`) | The "Find files" window |
+| `RodaFind.exe --duplicates` | The "Find duplicates" window |
+| `Aliquid.Tests` | The engine's tests. They need no administrator rights: the NTFS tests read a small file table made up in memory |
+
+The engine never writes to a volume directly.
+
+## Where the helper runs from
+
+The task starts the helper with administrator rights and no prompt. So the task never names the copy beside Roda, because
+the user's own programs can write there.
+
+- **Turning fast file search on** (one UAC prompt) copies the helper, its libraries and the .NET runtime it loads to
+  `%ProgramFiles%\Roda\SearchHost`. Only administrators and SYSTEM can write there. It then checks the copy and points
+  the task to it (`HelperPlace`, `Aliquid.Host/Program.cs`).
+- **Turning it off** removes the task and the copy.
+- **A task from before 12 December 2026** still names the old place. It moves over without a prompt the next time it
+  runs. `RodaSearchHost.exe --after-update`, which Roda's setup runs, starts it at once.
+
+## How Roda uses it
+
+Roda uses separate programs and loads none of this code. It starts `RodaFind.exe` and `RodaSearchHost.exe`, and asks the
+helper over the pipe. So a new release of Spoke-Aliquid does not need a new Roda. These are the rules between the two:
+
+| What | Rule |
+|---|---|
+| The pipe `Roda.Search.<user's SID>` | One JSON line each way (`SearchPipe.cs`, `SearchQuery.cs`). The helper that answers can be older than the Roda or the window that asks. So add fields, and never rename or remove them |
+| `RodaFind.exe` | `--query <text>`, `--theme-file <Roda theme .xaml>`, and the "Find duplicates" arguments below. Without `--theme-file` it reads the theme from Roda's `settings.json` itself (`FindTheme.cs`), as when Ianitor's panel starts it. Without Roda it keeps its own dark colours |
+| `RodaSearchHost.exe` | `--install <user>` (as administrator), and `--after-update`. Exit code 3 of `--after-update` means that the protected copy is another version, and that `--install` renews it |
+| `part.json` | The channel these rules make up, and the oldest Roda that follows them. A change that breaks them needs a new channel number |
+
+Roda's setup carries a starting copy of both programs, built from the git submodule `Spokes/Spoke-Aliquid`. So search
+works on a new or offline PC. Roda's Spokes page puts a newer release in a folder of its own, and Roda runs the newer of
+the two.
+
+**The names on the PC stay Roda's:** `RodaSearchHost.exe`, `RodaFind.exe`, the task "Roda search", the pipe and its mutex.
+A PC where Roda already set up the helper keeps working. Names of its own would need Roda's setup to move the task over.
+
+## Find duplicates and czkawka
+
+`RodaFind.exe --duplicates --czkawka <czkawka_cli.exe> --work <folder> [--drive X:\]` opens the "Find duplicates" window.
+
+- Spoke-Aliquid starts czkawka's command-line program, `czkawka_cli` (MIT), as a separate program and reads its JSON
+  (`Czkawka.cs`). This repository carries no czkawka code. Roda gets `czkawka_cli.exe` through its Spoke Manager and
+  passes its path.
+- The work folder holds czkawka's `<Finder>.json` and `folders.txt`, the folders the user chose.
+- Spoke-Aliquid never gives czkawka its delete switch. It moves the ticked files itself (`RecycleBinMover.cs`), and it
+  leaves a file on a drive that has no Recycle Bin.
+- The move uses `FOF_WANTNUKEWARNING`: when Windows cannot recycle a file, for example because it is too large, Windows
+  asks before it deletes the file permanently. Windows does not report the answer, so
+  `RecycleBinContents.cs` reads the Recycle Bin after the move, and the window says how many files are not in it. If the
+  bin cannot be read, the window counts the files as moved.
+- `DuplicateFolders.cs` chooses the folders. With `--drive` it takes the user's own folders on that drive. In a whole
+  drive it leaves out the root folders in `FileIndex.SystemRootFolders`.
+
+## Build and test
+
+```powershell
+dotnet build Spoke-Aliquid.slnx -p:Platform=x64
+dotnet test  Spoke-Aliquid.slnx -p:Platform=x64
+```
+
+On Linux or macOS, add `-p:EnableWindowsTargeting=true` to compile. The tests need Windows to run.
+
+### Make a release
+
+1. Set the version in `Directory.Build.props`.
+2. Run `pack.ps1`. It makes `release\Spoke-Aliquid-<version>-win-x64.zip`, `part.json` and `SHA256SUMS`. The zip holds both
+   programs with their .NET runtime, `part.json`, the README and the licences.
+3. Make a GitHub release with the tag `v<version>`.
+4. Add the files in `release` to it.
+
+### The Windows PE build
+
+`-p:AliquidPE=true` (or Roda's `-p:RodaPE=true`) defines `ALIQUID_PE`. In this build, `RodaFind`:
+
+- runs the engine inside its window, because in Windows PE it runs as SYSTEM, which can read the volumes;
+- can show deleted files;
+- copies to the rescue stick;
+- reads the stick's settings first.
+
+The helper is not used there.
+
+## Where the code came from
+
+The search was written inside Roda from 3 December 2026 (`src/Roda.Search`, `src/Roda.Search.Host`, `src/Roda.Find` and
+their tests). It moved here on 11 December 2026, with these changes:
+
+- the namespaces: `Roda.Search` is now `Aliquid.Engine`, `Roda.Search.Host` is `Aliquid.Host`, and `Roda.Find` is
+  `Aliquid.Find`;
+- the switch of the PE build: `ALIQUID_PE` in place of Roda's `RODAPE`;
+- `RodaFind` has its own copy of Roda's theme-name rules (`ThemeNames.cs`).
+
+Comments in the code still give Roda's dates and card numbers. The decisions behind them, and the plans for the search,
+are in Roda's [ROADMAP.md](https://github.com/Erlbon/Roda/blob/main/docs/ROADMAP.md).
