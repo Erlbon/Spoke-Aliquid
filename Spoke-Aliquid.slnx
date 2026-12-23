@@ -1,0 +1,13 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/Aliquid.Engine/Aliquid.Engine.csproj" />
+    <Project Path="src/Aliquid.Find/Aliquid.Find.csproj" />
+    <Project Path="src/Aliquid.Host/Aliquid.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aliquid.Tests/Aliquid.Tests.csproj" />
+  </Folder>
+</Solution>
