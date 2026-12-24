@@ -73,11 +73,19 @@ On Linux or macOS, add `-p:EnableWindowsTargeting=true` to compile. The tests ne
 
 ### Make a release
 
-1. Set the version in `Directory.Build.props`.
-2. Run `pack.ps1`. It makes `release\Spoke-Aliquid-<version>-win-x64.zip`, `part.json` and `SHA256SUMS`. The zip holds both
-   programs with their .NET runtime, `part.json`, the README and the licences.
-3. Make a GitHub release with the tag `v<version>`.
-4. Add the files in `release` to it.
+GitHub makes the releases (`.github/workflows/release.yml`).
+
+1. In a pull request, change the version in `Directory.Build.props`.
+2. In the same pull request, write the release notes in `docs/release-notes/<version>.md`.
+3. Merge the pull request when its check passes.
+
+After the merge, GitHub runs the tests again on Windows, starts the packed programs, and publishes the release. If a step
+fails, it publishes nothing. A version that already has a tag is not published again.
+
+Each check keeps pictures of the windows for 7 days: open the check on GitHub and download `windows`.
+
+`pack.ps1` makes the files: `release\Spoke-Aliquid-<version>-win-x64.zip`, `part.json` and `SHA256SUMS`. The zip holds both
+programs with their .NET runtime, `part.json`, the README and the licences.
 
 ### The Windows PE build
 
