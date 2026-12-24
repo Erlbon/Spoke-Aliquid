@@ -6,7 +6,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <Platforms>x64;AnyCPU</Platforms>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0.2</Version>
+    <Version>0.1.0.3</Version>
     <Company>Spoke-Aliquid</Company>
     <Product>Spoke-Aliquid</Product>
     <Copyright>Copyright 2026 the Spoke-Aliquid contributors</Copyright>
