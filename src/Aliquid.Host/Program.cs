@@ -175,7 +175,7 @@ namespace Aliquid.Host
             using var single = new Mutex(true, @"Local\Roda.SearchHost" + SearchPipe.NameSuffix, out bool first);
             if (!first) return 0;
             using var process = Process.GetCurrentProcess();
-            process.PriorityClass = ProcessPriorityClass.BelowNormal;
+            if (onlyDrives == null) process.PriorityClass = ProcessPriorityClass.BelowNormal; // a trial or test helper holds no drive and must not starve behind a busy PC
 
             using var engine = new SearchEngine(keepDeleted: false, followJournal: true);
             var drives = DriveCatalog.InternalDrives(); // 824A: fixed internal drives
