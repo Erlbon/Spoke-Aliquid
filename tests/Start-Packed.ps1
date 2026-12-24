@@ -57,7 +57,8 @@ $files = Join-Path $dir 'sample'
 New-Item -ItemType Directory $files | Out-Null
 'a', 'b' | ForEach-Object { Set-Content (Join-Path $files "sample $_.txt") 'sample' }
 
-Test-Window 'find-files-off'
+# On GitHub this runs with administrator rights, so the window reads the drives itself: no "Fast file search is off" panel.
+Test-Window 'find-files'
 Test-Window 'find-files-folder' @('--walk', "`"$files`"", '--query', 'sample')
 Test-Window 'find-duplicates' @('--duplicates')
 
