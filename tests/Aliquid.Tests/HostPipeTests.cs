@@ -27,8 +27,12 @@ namespace Aliquid.Tests
             using var host = Process.Start(new ProcessStartInfo(exe, "--drives - --suffix " + suffix) { UseShellExecute = false });
             try
             {
+                // Until the pipe exists the helper needs 0.2 to 1.2 s on a quiet PC and up to 6 s with every core saturated
+                // (a helper at BelowNormal priority took up to 69 s: with --drives it now keeps normal priority).
+                // Wait by the clock, not by a number of tries: a try takes about 0.5 s while the pipe is missing, so 40 tries gave up after about 20 s.
                 PipeResponse status = null;
-                for (int i = 0; i < 40 && status == null; i++)
+                var waited = Stopwatch.StartNew();
+                while (status == null && waited.Elapsed < TimeSpan.FromSeconds(60))
                 {
                     status = SearchPipe.Ask(new PipeRequest { Op = "status" });
                     if (status == null) Thread.Sleep(100);
@@ -36,12 +40,12 @@ namespace Aliquid.Tests
                 Assert.NotNull(status);
                 Assert.Empty(status.Drives);
 
-                var search = SearchPipe.Ask(new PipeRequest { Op = "search", Query = new SearchQuery { Text = "anything", IncludeDeleted = true } });
+                var search = SearchPipe.Ask(new PipeRequest { Op = "search", Query = new SearchQuery { Text = "anything", IncludeDeleted = true } }, readTimeoutMs: 30000);
                 Assert.NotNull(search?.Result);
                 Assert.Empty(search.Result.Hits);
 
-                SearchPipe.Ask(new PipeRequest { Op = "stop" });
-                Assert.True(host.WaitForExit(5000), "the host did not stop");
+                SearchPipe.Ask(new PipeRequest { Op = "stop" }, readTimeoutMs: 30000);
+                Assert.True(host.WaitForExit(30000), "the host did not stop");
             }
             finally
             {
