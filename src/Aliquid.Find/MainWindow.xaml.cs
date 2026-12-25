@@ -38,10 +38,16 @@ namespace Aliquid.Find
         private bool _sortDescending;
         private GridViewColumnHeader _sortHeader;
         private SearchResult _lastResult;
+        private readonly string _keptFile;
+        private readonly string _editing;     // the kept search being changed: the button writes it back under its name
+        private readonly string _keptDrive;   // stays chosen while it is not there, or the search would ask all drives
 
-        public MainWindow(string query)
+        /// <param name="keptFile">Where the kept searches are; null when the window was not started by Roda's desktop.</param>
+        /// <param name="search">The kept search to open with.</param>
+        public MainWindow(string query, string keptFile, string search, bool edit)
         {
             InitializeComponent();
+            _keptFile = keptFile;
 
             SizeBox.ItemsSource = Filters.Sizes();
             SizeBox.SelectedIndex = 0;
@@ -49,6 +55,27 @@ namespace Aliquid.Find
             AgeBox.SelectedIndex = 0;
             DriveBox.ItemsSource = new List<Choice<string>> { new Choice<string>("All drives", "") };
             DriveBox.SelectedIndex = 0;
+
+            KeptSearch asked = search == null ? null : KeptSearches.Find(ReadKept(), search);
+            if (asked != null)
+            {
+                Title = asked.Name + " - Find files";
+                query = asked.Text;
+                SizeBox.SelectedIndex = Math.Max(0, Filters.Sizes().FindIndex(c => c.Value == (asked.MinSize, asked.MaxSize)));
+                AgeBox.SelectedIndex = Math.Max(0, Filters.Ages().FindIndex(c => c.Value == asked.Days));
+                if (asked.Drive.Length > 0)
+                {
+                    _keptDrive = asked.Drive;
+                    DriveBox.ItemsSource = new List<Choice<string>> { new Choice<string>("All drives", ""), new Choice<string>(_keptDrive + ":", _keptDrive) };
+                    DriveBox.SelectedIndex = 1;
+                }
+                if (edit)
+                {
+                    _editing = asked.Name;
+                    KeepButton.Content = "Save this search";
+                }
+            }
+            if (_keptFile != null) KeepButton.Visibility = Visibility.Visible;
 
             if (IsPE)
             {
@@ -72,6 +99,7 @@ namespace Aliquid.Find
                     QueryBox.CaretIndex = query.Length;
                 }
                 QueryBox.Focus();
+                _debounce.Start();   // a kept search may have no words, only a size or an age
                 await RefreshDrivesAsync();
                 _poll.Start();
             };
@@ -133,6 +161,7 @@ namespace Aliquid.Find
                 string chosen = (DriveBox.SelectedItem as Choice<string>)?.Value ?? "";
                 var items = new List<Choice<string>> { new Choice<string>("All drives", "") };
                 items.AddRange(drives.Where(d => d.State != DriveState.Locked).Select(d => new Choice<string>(d.Display, d.Letter.ToString())));
+                if (chosen.Length > 0 && chosen == _keptDrive && !items.Exists(i => i.Value == chosen)) items.Add(new Choice<string>(chosen + ": (not here now)", chosen));
                 DriveBox.ItemsSource = items;
                 DriveBox.SelectedItem = items.FirstOrDefault(i => i.Value == chosen) ?? items[0];
             }
@@ -169,6 +198,7 @@ namespace Aliquid.Find
 
         private void QueryBox_TextChanged(object sender, TextChangedEventArgs e)
         {
+            KeepNote.Text = "";
             _debounce.Stop();
             _debounce.Start();
         }
@@ -176,6 +206,7 @@ namespace Aliquid.Find
         private void Filter_Changed(object sender, RoutedEventArgs e)
         {
             if (!IsLoaded) return;
+            KeepNote.Text = "";
             _debounce.Stop();
             _debounce.Start();
         }
@@ -236,6 +267,43 @@ namespace Aliquid.Find
             }
         }
 
+        // ------------------------------------------------------------------ kept searches (Roda's 4256A)
+
+        private List<KeptSearch> ReadKept()
+        {
+            try { return KeptSearches.Read(_keptFile); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException)
+            {
+                KeepNote.Text = "Your kept searches could not be read.";
+                return new List<KeptSearch>();
+            }
+        }
+
+        private void Keep_Click(object sender, RoutedEventArgs e)
+        {
+            string name = _editing;
+            if (name == null)
+            {
+                var ask = new KeepWindow(ReadKept()) { Owner = this };
+                if (ask.ShowDialog() != true) return;
+                name = ask.ChosenName;
+            }
+            var size = (Choice<(long? Min, long? Max)>)SizeBox.SelectedItem;
+            try
+            {
+                KeptSearches.Keep(_keptFile, new KeptSearch
+                {
+                    Name = name, Text = QueryBox.Text, Drive = ((Choice<string>)DriveBox.SelectedItem).Value,
+                    MinSize = size.Value.Min, MaxSize = size.Value.Max, Days = ((Choice<int>)AgeBox.SelectedItem).Value,
+                });
+                KeepNote.Text = _editing == null ? "Kept. It is in the Files menu." : "Saved.";
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException)
+            {
+                Message("The search was not kept: " + ex.Message);   // a damaged file is left as it is, not written over
+            }
+        }
+
         // ------------------------------------------------------------------ list
 
         private void Header_Click(object sender, RoutedEventArgs e)
@@ -293,7 +361,10 @@ namespace Aliquid.Find
         private void UpdateCount()
         {
             var r = _lastResult;
-            if (r == null || string.IsNullOrWhiteSpace(QueryBox.Text) && r.TotalMatches == 0)
+            var asked = BuildQuery();
+            bool asks = !string.IsNullOrWhiteSpace(asked.Text) || asked.MinSize.HasValue || asked.MaxSize.HasValue || asked.ChangedAfterUtc.HasValue || asked.ChangedBeforeUtc.HasValue;
+            KeepButton.IsEnabled = asks;
+            if (r == null || !asks && r.TotalMatches == 0)
             {
                 CountLine.Text = "Type part of a name. Words can come in any order.";
             }

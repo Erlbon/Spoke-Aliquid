@@ -45,7 +45,12 @@
             </DockPanel>
         </Border>
 
-        <TextBlock x:Name="DriveLine" DockPanel.Dock="Top" Margin="2,10,0,6" Foreground="{DynamicResource TextOff}" TextWrapping="Wrap" />
+        <DockPanel DockPanel.Dock="Top" Margin="2,10,0,6">
+            <!-- only when Roda names a file for the kept searches -->
+            <Button x:Name="KeepButton" DockPanel.Dock="Right" Content="Keep this search" Click="Keep_Click" Visibility="Collapsed" IsEnabled="False" VerticalAlignment="Top" />
+            <TextBlock x:Name="KeepNote" DockPanel.Dock="Right" Foreground="{DynamicResource Text}" VerticalAlignment="Center" Margin="12,0,6,0" />
+            <TextBlock x:Name="DriveLine" Foreground="{DynamicResource TextOff}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
 
         <!-- Bottom line: count and buttons -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="True">
