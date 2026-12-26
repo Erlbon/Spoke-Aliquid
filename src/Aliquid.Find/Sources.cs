@@ -64,8 +64,7 @@ namespace Aliquid.Find
 
         public SearchResult Search(SearchQuery query)
         {
-            // the helper opens every folder with a hit as the user, and after a sign-in Windows has none of them at hand
-            var r = SearchPipe.Ask(new PipeRequest { Op = "search", Query = query }, 1500, 60000);
+            var r = SearchPipe.Ask(new PipeRequest { Op = "search", Query = query }, 1500);
             Available = r != null;
             return r?.Result;
         }
