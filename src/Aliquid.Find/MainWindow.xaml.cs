@@ -35,6 +35,7 @@ namespace Aliquid.Find
         private int _searchVersion;
         private string _driveLetters = "";
         private bool _wasSettled;
+        private Task _asking = Task.CompletedTask;
         private bool _refreshing;
         private string _sortColumn;
         private bool _sortDescending;
@@ -96,6 +97,7 @@ namespace Aliquid.Find
 
             Loaded += async (s, e) =>
             {
+                _wait.Start();
                 await ConnectSourceAsync();
                 if (!string.IsNullOrWhiteSpace(query))
                 {
@@ -156,6 +158,11 @@ namespace Aliquid.Find
                 DriveLine.Text = "";
                 _poll.Interval = TimeSpan.FromMilliseconds(3000);
                 return;
+            }
+            if (source is PipeSource)
+            {
+                OffPanel.Visibility = Visibility.Collapsed;
+                TurnOffButton.Visibility = Visibility.Visible;
             }
 
             string letters = string.Concat(drives.Select(d => d.Letter));
@@ -239,10 +246,11 @@ namespace Aliquid.Find
             var q = BuildQuery();
             int version = Interlocked.Increment(ref _searchVersion);
             var source = _source;
-            _wait.Stop();
             _wait.Start();
-            _waited = 0;
-            Task.Run(() => source.Search(q)).ContinueWith(t =>
+            // one at a time: the helper has three places, and a slow answer to each letter would fill them
+            var asked = _asking.ContinueWith(_ => version == Volatile.Read(ref _searchVersion) ? source.Search(q) : null, TaskScheduler.Default);
+            _asking = asked;
+            asked.ContinueWith(t =>
             {
                 if (version != _searchVersion) return;
                 _wait.Stop();
@@ -258,7 +266,7 @@ namespace Aliquid.Find
                 ApplySort();
                 AllBox.IsChecked = false;
                 UpdateCount();
-                if (_lastResult == null)
+                if (_lastResult == null && OffPanel.Visibility != Visibility.Visible)
                 {
                     CountLine.Text = "The file search did not answer. This window tries again by itself.";
                     _wasSettled = false;   // the next look at the drives searches again
