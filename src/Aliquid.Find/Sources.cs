@@ -3,6 +3,7 @@ using Aliquid.Engine;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 
 namespace Aliquid.Find
@@ -13,6 +14,7 @@ namespace Aliquid.Find
         /// <summary>True when the source can answer at all (false: the desktop helper is off).</summary>
         bool Available { get; }
         List<DriveStatus> Drives();
+        /// <summary>Null when no answer came: that is not the same as nothing found.</summary>
         SearchResult Search(SearchQuery query);
     }
 
@@ -57,7 +59,8 @@ namespace Aliquid.Find
         {
             var r = SearchPipe.Ask(new PipeRequest { Op = "status" });
             Available = r != null;
-            if (r?.Drives != null) _last = r.Drives;
+            // the helper goes on listing a drive that has been taken out since it started
+            if (r?.Drives != null) _last = r.Drives.Where(d => DriveInfo.GetDrives().Any(here => char.ToUpperInvariant(here.Name[0]) == d.Letter)).ToList();
             return _last;
         }
 
@@ -65,7 +68,7 @@ namespace Aliquid.Find
         {
             var r = SearchPipe.Ask(new PipeRequest { Op = "search", Query = query }, 1500);
             Available = r != null;
-            return r?.Result ?? new SearchResult();
+            return r?.Result;
         }
 
         public void Dispose() { }

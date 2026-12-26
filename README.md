@@ -17,6 +17,12 @@ drive. After that, it follows the changes on the drive.
 
 You open both windows from the Roda menu.
 
+## Keep a search
+
+Press **Keep this search** in **Find files** and give the search a name. It becomes a line in Roda's Files menu. A click
+on the line opens the window and searches again, so "Last 7 days" always means the last seven days. To change, rename or
+remove a kept search, right-click its line.
+
 ## Turn fast file search on or off
 
 Fast file search uses a small helper program. The helper starts each time you sign in to Windows. It keeps the list of

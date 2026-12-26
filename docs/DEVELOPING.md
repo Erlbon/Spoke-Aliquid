@@ -34,7 +34,7 @@ helper over the pipe. So a new release of Spoke-Aliquid does not need a new Roda
 | What | Rule |
 |---|---|
 | The pipe `Roda.Search.<user's SID>` | One JSON line each way (`SearchPipe.cs`, `SearchQuery.cs`). The helper that answers can be older than the Roda or the window that asks. So add fields, and never rename or remove them |
-| `RodaFind.exe` | `--query <text>`, `--theme-file <Roda theme .xaml>`, and the "Find duplicates" arguments below. Without `--theme-file` it reads the theme from Roda's `settings.json` itself (`FindTheme.cs`), as when Ianitor's panel starts it. Without Roda it keeps its own dark colours |
+| `RodaFind.exe` | `--query <text>`, `--theme-file <Roda theme .xaml>`, `--kept <file>`, `--search <name>`, `--edit`, and the "Find duplicates" arguments below. `--kept` names the JSON file with the kept searches (`KeptSearches.cs`); without it the window has no "Keep this search" button. `--search` opens the window with a kept search, and `--edit` makes the button save it back. Roda reads, renames and removes the searches in the same file, so add fields, and never rename or remove them. Without `--theme-file` it reads the theme from Roda's `settings.json` itself (`FindTheme.cs`), as when Ianitor's panel starts it. Without Roda it keeps its own dark colours |
 | `RodaSearchHost.exe` | `--install <user>` (as administrator), and `--after-update`. Exit code 3 of `--after-update` means that the protected copy is another version, and that `--install` renews it |
 | `part.json` | The channel these rules make up, and the oldest Roda that follows them. A change that breaks them needs a new channel number |
 
