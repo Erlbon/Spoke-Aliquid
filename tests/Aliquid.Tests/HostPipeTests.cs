@@ -55,6 +55,14 @@ namespace Aliquid.Tests
         }
 
         [Fact]
+        public void ASearchWithNoAnswerIsNotNothingFound()
+        {
+            SearchPipe.NameSuffix = ".test-" + Guid.NewGuid().ToString("N");   // no helper there
+            try { Assert.Null(new Aliquid.Find.PipeSource().Search(new SearchQuery { Text = "txt" })); }
+            finally { SearchPipe.NameSuffix = ""; }
+        }
+
+        [Fact]
         public void AHelperThatAcceptsButNeverAnswersDoesNotHangTheCaller()
         {
             SearchPipe.NameSuffix = ".test-" + Guid.NewGuid().ToString("N");

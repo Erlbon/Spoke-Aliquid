@@ -13,6 +13,7 @@ namespace Aliquid.Find
         /// <summary>True when the source can answer at all (false: the desktop helper is off).</summary>
         bool Available { get; }
         List<DriveStatus> Drives();
+        /// <summary>Null when no answer came: that is not the same as nothing found.</summary>
         SearchResult Search(SearchQuery query);
     }
 
@@ -63,9 +64,10 @@ namespace Aliquid.Find
 
         public SearchResult Search(SearchQuery query)
         {
-            var r = SearchPipe.Ask(new PipeRequest { Op = "search", Query = query }, 1500);
+            // the helper opens every folder with a hit as the user, and after a sign-in Windows has none of them at hand
+            var r = SearchPipe.Ask(new PipeRequest { Op = "search", Query = query }, 1500, 60000);
             Available = r != null;
-            return r?.Result ?? new SearchResult();
+            return r?.Result;
         }
 
         public void Dispose() { }
