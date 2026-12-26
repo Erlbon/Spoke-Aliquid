@@ -98,13 +98,13 @@ namespace Aliquid.Find
             Loaded += async (s, e) =>
             {
                 _wait.Start();
-                await ConnectSourceAsync();
                 if (!string.IsNullOrWhiteSpace(query))
                 {
                     QueryBox.Text = query;
                     QueryBox.CaretIndex = query.Length;
                 }
                 QueryBox.Focus();
+                await ConnectSourceAsync();
                 _debounce.Start();   // a kept search may have no words, only a size or an age
                 await RefreshDrivesAsync();
                 _poll.Start();
@@ -386,7 +386,7 @@ namespace Aliquid.Find
         {
             _waited = seconds;
             bool on = seconds > 0;
-            WaitTime.Text = $"{seconds} s";
+            WaitTime.Text = $"{seconds / 60}:{seconds % 60:00}";   // as in Roda's own search
             WaitTurn.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, on ? new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromSeconds(1)) : null);
             WaitPanel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             List.Visibility = on ? Visibility.Hidden : Visibility.Visible;
