@@ -111,19 +111,21 @@
                         <GridViewColumn Header="Name" Width="330">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" ToolTip="{Binding DeletedNote}">
+                                    <Grid HorizontalAlignment="Left" ToolTip="{Binding DeletedNote}">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <Path x:Name="Ic" Style="{StaticResource Icon}" Data="{StaticResource IconFile}" Margin="0,0,6,0" />
-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                                        <Border x:Name="Del" Visibility="Collapsed" Margin="8,0,0,0" Padding="6,0" CornerRadius="6"
+                                        <TextBlock x:Name="FileName" Grid.Column="1" Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <Border x:Name="Del" Grid.Column="2" Visibility="Collapsed" Margin="8,0,0,0" Padding="6,0" CornerRadius="6"
                                                 Background="{DynamicResource DeletedBack}" VerticalAlignment="Center">
                                             <TextBlock Text="deleted" Foreground="{DynamicResource Amber}" FontSize="13" />
                                         </Border>
-                                    </StackPanel>
+                                    </Grid>
                                     <DataTemplate.Triggers>
                                         <DataTrigger Binding="{Binding IsDirectory}" Value="True">
                                             <Setter TargetName="Ic" Property="Data" Value="{StaticResource IconFolder}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsDeleted}" Value="True">
+                                            <Setter TargetName="FileName" Property="ToolTip" Value="{Binding DeletedNote}" />
                                             <Setter TargetName="Del" Property="Visibility" Value="Visible" />
                                             <Setter TargetName="Ic" Property="Stroke" Value="{DynamicResource TextOff}" />
                                         </DataTrigger>

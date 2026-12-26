@@ -169,6 +169,7 @@ namespace Aliquid.Find
             if (letters != _driveLetters)
             {
                 _driveLetters = letters;
+                _wasSettled = false;   // a drive came or went: search again
                 string chosen = (DriveBox.SelectedItem as Choice<string>)?.Value ?? "";
                 var items = new List<Choice<string>> { new Choice<string>("All drives", "") };
                 items.AddRange(drives.Where(d => d.State != DriveState.Locked).Select(d => new Choice<string>(d.Display, d.Letter.ToString())));
@@ -401,6 +402,10 @@ namespace Aliquid.Find
             if (r == null || !asks && r.TotalMatches == 0)
             {
                 CountLine.Text = "Type part of a name. Words can come in any order.";
+            }
+            else if (_keptDrive != null && asked.Drives == _keptDrive && !_driveLetters.Contains(_keptDrive))
+            {
+                CountLine.Text = $"{_keptDrive}: is not here now, so its files are not shown.";
             }
             else
             {

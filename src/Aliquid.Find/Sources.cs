@@ -3,6 +3,7 @@ using Aliquid.Engine;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 
 namespace Aliquid.Find
@@ -58,7 +59,8 @@ namespace Aliquid.Find
         {
             var r = SearchPipe.Ask(new PipeRequest { Op = "status" });
             Available = r != null;
-            if (r?.Drives != null) _last = r.Drives;
+            // the helper goes on listing a drive that has been taken out since it started
+            if (r?.Drives != null) _last = r.Drives.Where(d => DriveInfo.GetDrives().Any(here => char.ToUpperInvariant(here.Name[0]) == d.Letter)).ToList();
             return _last;
         }
 
