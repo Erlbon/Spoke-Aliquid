@@ -49,6 +49,7 @@ namespace Aliquid.Find
         public MainWindow(string query, string keptFile, string search, bool edit)
         {
             InitializeComponent();
+            FindTheme.MatchTitleBar(this);
             _keptFile = keptFile;
 
             SizeBox.ItemsSource = Filters.Sizes();
