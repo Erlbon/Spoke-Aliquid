@@ -28,6 +28,8 @@ namespace Aliquid.Tests
             Assert.Equal(Color.FromArgb(0xFF, 0xF0, 0xF1, 0xF3), colours["Slate"]);
             Assert.Equal(Color.FromArgb(0xFF, 0x1D, 0x23, 0x30), colours["Text"]);
             Assert.Equal(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF), colours["RowSelected"]);
+            Assert.False(FindTheme.IsDark(colours["Slate"]));   // the title bar stays light
+            Assert.True(FindTheme.IsDark(Color.FromRgb(0x17, 0x1C, 0x27)));
         }
     }
 }

@@ -32,6 +32,7 @@ namespace Aliquid.Find
         internal CopyWindow(List<SearchHit> hits, bool toStick, string folder)
         {
             InitializeComponent();
+            FindTheme.MatchTitleBar(this);
             _hits = hits;
             _toStick = toStick;
             _fixedFolder = folder;

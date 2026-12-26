@@ -13,6 +13,7 @@ namespace Aliquid.Find
         {
             _kept = kept;
             InitializeComponent();
+            FindTheme.MatchTitleBar(this);
             NameBox_TextChanged(null, null);
             Loaded += (s, e) => NameBox.Focus();
         }

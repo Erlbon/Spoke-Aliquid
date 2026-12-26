@@ -18,8 +18,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Xml.Linq;
 
@@ -62,6 +64,17 @@ namespace Aliquid.Find
                 // a theme that cannot be read leaves the window in Ianitor's colours
             }
         }
+
+        /// <summary>Windows draws the title bar, and white unless it is asked for a dark one.</summary>
+        public static void MatchTitleBar(Window window) => window.SourceInitialized += (s, e) =>
+        {
+            int dark = IsDark(((SolidColorBrush)window.Background).Color) ? 1 : 0;
+            DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref dark, sizeof(int));
+        };
+
+        internal static bool IsDark(Color c) => 0.299 * c.R + 0.587 * c.G + 0.114 * c.B < 128;
+
+        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
         /// <summary>
         /// RodaFind's keys and their colours, from the text of a theme file: the top-level SolidColorBrush entries that
