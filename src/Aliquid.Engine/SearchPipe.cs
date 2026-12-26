@@ -46,8 +46,9 @@ namespace Aliquid.Engine
             return NameFor(id.User);
         }
 
-        /// <summary>Sends one request; null when the helper is not running or did not answer in time.</summary>
-        public static PipeResponse Ask(PipeRequest request, int connectTimeoutMs = 400, int readTimeoutMs = 5000)
+        /// <summary>Sends one request; null when the helper is not running or did not answer in time.
+        /// The time is long: a helper at rest has its memory taken out by Windows, and its first answer can take 20 seconds.</summary>
+        public static PipeResponse Ask(PipeRequest request, int connectTimeoutMs = 400, int readTimeoutMs = 60000)
         {
             try
             {

@@ -55,6 +55,34 @@ namespace Aliquid.Tests
         }
 
         [Fact]
+        public void ASearchWithNoAnswerIsNotNothingFound()
+        {
+            SearchPipe.NameSuffix = ".test-" + Guid.NewGuid().ToString("N");   // no helper there
+            try { Assert.Null(new Aliquid.Find.PipeSource().Search(new SearchQuery { Text = "txt" })); }
+            finally { SearchPipe.NameSuffix = ""; }
+        }
+
+        [Fact]
+        public void AHelperThatNeedsSixSecondsForItsFirstAnswerIsNotOff()
+        {
+            SearchPipe.NameSuffix = ".test-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                using var slow = new NamedPipeServerStream(SearchPipe.NameForCurrentUser(), PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous,
+                    4096, 4096);
+                var answered = System.Threading.Tasks.Task.Run(() =>
+                {
+                    slow.WaitForConnection();
+                    System.Threading.Thread.Sleep(6000);
+                    slow.Write(System.Text.Encoding.UTF8.GetBytes("{}\n"));
+                });
+                Assert.True(SearchPipe.HostRunning());
+                answered.Wait();
+            }
+            finally { SearchPipe.NameSuffix = ""; }
+        }
+
+        [Fact]
         public void AHelperThatAcceptsButNeverAnswersDoesNotHangTheCaller()
         {
             SearchPipe.NameSuffix = ".test-" + Guid.NewGuid().ToString("N");

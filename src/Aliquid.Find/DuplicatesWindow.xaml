@@ -56,7 +56,9 @@
                     <GroupStyle>
                         <GroupStyle.HeaderTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextOff}" FontSize="13" Margin="8,8,0,2" />
+                                <Grid MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListView}}" HorizontalAlignment="Left">
+                                    <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextOff}" FontSize="13" Margin="8,8,24,2" />
+                                </Grid>
                             </DataTemplate>
                         </GroupStyle.HeaderTemplate>
                     </GroupStyle>
@@ -73,7 +75,13 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Header="Name" Width="260" DisplayMemberBinding="{Binding Name}" />
+                        <GridViewColumn Header="Name" Width="260">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
                         <GridViewColumn Header="Folder" Width="380">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>

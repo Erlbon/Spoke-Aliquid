@@ -30,18 +30,28 @@ namespace Aliquid.Find
         private readonly DispatcherTimer _debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         private readonly DispatcherTimer _poll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         private List<Row> _rows = new List<Row>();
+        private readonly DispatcherTimer _wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        private int _waited;
         private int _searchVersion;
         private string _driveLetters = "";
         private bool _wasSettled;
+        private Task _asking = Task.CompletedTask;
         private bool _refreshing;
         private string _sortColumn;
         private bool _sortDescending;
         private GridViewColumnHeader _sortHeader;
         private SearchResult _lastResult;
+        private readonly string _keptFile;
+        private readonly string _editing;     // the kept search being changed: the button writes it back under its name
+        private readonly string _keptDrive;   // stays chosen while it is not there, or the search would ask all drives
 
-        public MainWindow(string query)
+        /// <param name="keptFile">Where the kept searches are; null when the window was not started by Roda's desktop.</param>
+        /// <param name="search">The kept search to open with.</param>
+        public MainWindow(string query, string keptFile, string search, bool edit)
         {
             InitializeComponent();
+            FindTheme.MatchTitleBar(this);
+            _keptFile = keptFile;
 
             SizeBox.ItemsSource = Filters.Sizes();
             SizeBox.SelectedIndex = 0;
@@ -49,6 +59,27 @@ namespace Aliquid.Find
             AgeBox.SelectedIndex = 0;
             DriveBox.ItemsSource = new List<Choice<string>> { new Choice<string>("All drives", "") };
             DriveBox.SelectedIndex = 0;
+
+            KeptSearch asked = search == null ? null : KeptSearches.Find(ReadKept(), search);
+            if (asked != null)
+            {
+                Title = asked.Name + " - Find files";
+                query = asked.Text;
+                SizeBox.SelectedIndex = Math.Max(0, Filters.Sizes().FindIndex(c => c.Value == (asked.MinSize, asked.MaxSize)));
+                AgeBox.SelectedIndex = Math.Max(0, Filters.Ages().FindIndex(c => c.Value == asked.Days));
+                if (asked.Drive.Length > 0)
+                {
+                    _keptDrive = asked.Drive;
+                    DriveBox.ItemsSource = new List<Choice<string>> { new Choice<string>("All drives", ""), new Choice<string>(_keptDrive + ":", _keptDrive) };
+                    DriveBox.SelectedIndex = 1;
+                }
+                if (edit)
+                {
+                    _editing = asked.Name;
+                    KeepButton.Content = "Save this search";
+                }
+            }
+            if (_keptFile != null) KeepButton.Visibility = Visibility.Visible;
 
             if (IsPE)
             {
@@ -62,16 +93,19 @@ namespace Aliquid.Find
 
             _debounce.Tick += (s, e) => { _debounce.Stop(); RunSearch(); };
             _poll.Tick += async (s, e) => await RefreshDrivesAsync();
+            _wait.Tick += (s, e) => ShowWait(_waited + 1);
 
             Loaded += async (s, e) =>
             {
-                await ConnectSourceAsync();
+                _wait.Start();
                 if (!string.IsNullOrWhiteSpace(query))
                 {
                     QueryBox.Text = query;
                     QueryBox.CaretIndex = query.Length;
                 }
                 QueryBox.Focus();
+                await ConnectSourceAsync();
+                _debounce.Start();   // a kept search may have no words, only a size or an age
                 await RefreshDrivesAsync();
                 _poll.Start();
             };
@@ -125,14 +159,21 @@ namespace Aliquid.Find
                 _poll.Interval = TimeSpan.FromMilliseconds(3000);
                 return;
             }
+            if (source is PipeSource)
+            {
+                OffPanel.Visibility = Visibility.Collapsed;
+                TurnOffButton.Visibility = Visibility.Visible;
+            }
 
             string letters = string.Concat(drives.Select(d => d.Letter));
             if (letters != _driveLetters)
             {
                 _driveLetters = letters;
+                _wasSettled = false;   // a drive came or went: search again
                 string chosen = (DriveBox.SelectedItem as Choice<string>)?.Value ?? "";
                 var items = new List<Choice<string>> { new Choice<string>("All drives", "") };
                 items.AddRange(drives.Where(d => d.State != DriveState.Locked).Select(d => new Choice<string>(d.Display, d.Letter.ToString())));
+                if (chosen.Length > 0 && chosen == _keptDrive && !items.Exists(i => i.Value == chosen)) items.Add(new Choice<string>(chosen + ": (not here now)", chosen));
                 DriveBox.ItemsSource = items;
                 DriveBox.SelectedItem = items.FirstOrDefault(i => i.Value == chosen) ?? items[0];
             }
@@ -169,6 +210,7 @@ namespace Aliquid.Find
 
         private void QueryBox_TextChanged(object sender, TextChangedEventArgs e)
         {
+            KeepNote.Text = "";
             _debounce.Stop();
             _debounce.Start();
         }
@@ -176,6 +218,7 @@ namespace Aliquid.Find
         private void Filter_Changed(object sender, RoutedEventArgs e)
         {
             if (!IsLoaded) return;
+            KeepNote.Text = "";
             _debounce.Stop();
             _debounce.Start();
         }
@@ -204,20 +247,31 @@ namespace Aliquid.Find
             var q = BuildQuery();
             int version = Interlocked.Increment(ref _searchVersion);
             var source = _source;
-            Task.Run(() => source.Search(q)).ContinueWith(t =>
+            _wait.Start();
+            // one at a time: the helper has three places, and a slow answer to each letter would fill them
+            var asked = _asking.ContinueWith(_ => version == Volatile.Read(ref _searchVersion) ? source.Search(q) : null, TaskScheduler.Default);
+            _asking = asked;
+            asked.ContinueWith(t =>
             {
                 if (version != _searchVersion) return;
+                _wait.Stop();
+                ShowWait(0);
                 if (t.IsFaulted)
                 {
                     CountLine.Text = "Search failed: " + t.Exception?.GetBaseException().Message;
                     return;
                 }
                 _lastResult = t.Result;
-                _rows = t.Result.Hits.Select(h => new Row(h)).ToList();
+                _rows = t.Result?.Hits.Select(h => new Row(h)).ToList() ?? new List<Row>();
                 foreach (var r in _rows) r.PropertyChanged += Row_PropertyChanged;
                 ApplySort();
                 AllBox.IsChecked = false;
                 UpdateCount();
+                if (_lastResult == null && OffPanel.Visibility != Visibility.Visible)
+                {
+                    CountLine.Text = "The file search did not answer. This window tries again by itself.";
+                    _wasSettled = false;   // the next look at the drives searches again
+                }
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
@@ -233,6 +287,43 @@ namespace Aliquid.Find
             {
                 QueryBox.Clear();
                 e.Handled = true;
+            }
+        }
+
+        // ------------------------------------------------------------------ kept searches (Roda's 4256A)
+
+        private List<KeptSearch> ReadKept()
+        {
+            try { return KeptSearches.Read(_keptFile); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException)
+            {
+                KeepNote.Text = "Your kept searches could not be read.";
+                return new List<KeptSearch>();
+            }
+        }
+
+        private void Keep_Click(object sender, RoutedEventArgs e)
+        {
+            string name = _editing;
+            if (name == null)
+            {
+                var ask = new KeepWindow(ReadKept()) { Owner = this };
+                if (ask.ShowDialog() != true) return;
+                name = ask.ChosenName;
+            }
+            var size = (Choice<(long? Min, long? Max)>)SizeBox.SelectedItem;
+            try
+            {
+                KeptSearches.Keep(_keptFile, new KeptSearch
+                {
+                    Name = name, Text = QueryBox.Text, Drive = ((Choice<string>)DriveBox.SelectedItem).Value,
+                    MinSize = size.Value.Min, MaxSize = size.Value.Max, Days = ((Choice<int>)AgeBox.SelectedItem).Value,
+                });
+                KeepNote.Text = _editing == null ? "Kept. It is in the Files menu." : "Saved.";
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException)
+            {
+                Message("The search was not kept: " + ex.Message);   // a damaged file is left as it is, not written over
             }
         }
 
@@ -290,12 +381,31 @@ namespace Aliquid.Find
             return chosen.Count > 0 ? chosen : List.SelectedItems.Cast<Row>().Where(r => r.CanChoose).ToList();
         }
 
+        /// <summary>From the first second on: a wheel and the time over the empty list. 0 takes them away.</summary>
+        private void ShowWait(int seconds)
+        {
+            _waited = seconds;
+            bool on = seconds > 0;
+            WaitTime.Text = $"{seconds / 60}:{seconds % 60:00}";   // as in Roda's own search
+            WaitTurn.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, on ? new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromSeconds(1)) : null);
+            WaitPanel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            List.Visibility = on ? Visibility.Hidden : Visibility.Visible;
+            if (on) CountLine.Text = "Searching...";
+        }
+
         private void UpdateCount()
         {
             var r = _lastResult;
-            if (r == null || string.IsNullOrWhiteSpace(QueryBox.Text) && r.TotalMatches == 0)
+            var asked = BuildQuery();
+            bool asks = !string.IsNullOrWhiteSpace(asked.Text) || asked.MinSize.HasValue || asked.MaxSize.HasValue || asked.ChangedAfterUtc.HasValue || asked.ChangedBeforeUtc.HasValue;
+            KeepButton.IsEnabled = asks;
+            if (r == null || !asks && r.TotalMatches == 0)
             {
                 CountLine.Text = "Type part of a name. Words can come in any order.";
+            }
+            else if (_keptDrive != null && asked.Drives == _keptDrive && !_driveLetters.Contains(_keptDrive))
+            {
+                CountLine.Text = $"{_keptDrive}: is not here now, so its files are not shown.";
             }
             else
             {
@@ -304,7 +414,11 @@ namespace Aliquid.Find
                 string pick = chosen.Count > 0
                     ? $", {chosen.Count:N0} ticked ({SizeText.Format(chosen.Where(c => !c.IsDirectory).Sum(c => c.Hit.Size))}{(chosen.Any(c => c.IsDirectory) ? " + folders" : "")})"
                     : "";
-                CountLine.Text = $"{shown} in {r.ElapsedMs / 1000:0.00} s{pick}";
+                // the helper still counts the files of a drive that was taken out after it started
+                string gone = asked.Drives == "" && _driveLetters != ""
+                    ? string.Join(", ", r.Drives.Where(d => d.State == DriveState.Ready && !_driveLetters.Contains(d.Letter)).Select(d => d.Letter + ":"))
+                    : "";
+                CountLine.Text = $"{shown} in {r.ElapsedMs / 1000:0.00} s{pick}" + (gone == "" ? "" : $". Not here now: {gone}");
             }
             var targets = Targets();
             CopyButton.IsEnabled = targets.Count > 0;
