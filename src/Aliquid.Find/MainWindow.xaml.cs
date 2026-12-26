@@ -30,6 +30,8 @@ namespace Aliquid.Find
         private readonly DispatcherTimer _debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         private readonly DispatcherTimer _poll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         private List<Row> _rows = new List<Row>();
+        private readonly DispatcherTimer _wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        private int _waited;
         private int _searchVersion;
         private string _driveLetters = "";
         private bool _wasSettled;
@@ -89,6 +91,7 @@ namespace Aliquid.Find
 
             _debounce.Tick += (s, e) => { _debounce.Stop(); RunSearch(); };
             _poll.Tick += async (s, e) => await RefreshDrivesAsync();
+            _wait.Tick += (s, e) => ShowWait(_waited + 1);
 
             Loaded += async (s, e) =>
             {
@@ -235,20 +238,30 @@ namespace Aliquid.Find
             var q = BuildQuery();
             int version = Interlocked.Increment(ref _searchVersion);
             var source = _source;
+            _wait.Stop();
+            _wait.Start();
+            _waited = 0;
             Task.Run(() => source.Search(q)).ContinueWith(t =>
             {
                 if (version != _searchVersion) return;
+                _wait.Stop();
+                ShowWait(0);
                 if (t.IsFaulted)
                 {
                     CountLine.Text = "Search failed: " + t.Exception?.GetBaseException().Message;
                     return;
                 }
                 _lastResult = t.Result;
-                _rows = t.Result.Hits.Select(h => new Row(h)).ToList();
+                _rows = t.Result?.Hits.Select(h => new Row(h)).ToList() ?? new List<Row>();
                 foreach (var r in _rows) r.PropertyChanged += Row_PropertyChanged;
                 ApplySort();
                 AllBox.IsChecked = false;
                 UpdateCount();
+                if (_lastResult == null)
+                {
+                    CountLine.Text = "The file search did not answer. This window tries again by itself.";
+                    _wasSettled = false;   // the next look at the drives searches again
+                }
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
@@ -356,6 +369,18 @@ namespace Aliquid.Find
         {
             var chosen = Chosen().ToList();
             return chosen.Count > 0 ? chosen : List.SelectedItems.Cast<Row>().Where(r => r.CanChoose).ToList();
+        }
+
+        /// <summary>From the first second on: a wheel and the time over the empty list. 0 takes them away.</summary>
+        private void ShowWait(int seconds)
+        {
+            _waited = seconds;
+            bool on = seconds > 0;
+            WaitTime.Text = $"{seconds} s";
+            WaitTurn.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, on ? new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromSeconds(1)) : null);
+            WaitPanel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            List.Visibility = on ? Visibility.Hidden : Visibility.Visible;
+            if (on) CountLine.Text = "Searching...";
         }
 
         private void UpdateCount()

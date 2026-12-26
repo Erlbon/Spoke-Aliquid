@@ -84,6 +84,13 @@
         </DockPanel>
 
         <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource SlateDark}">
+            <Grid>
+            <StackPanel x:Name="WaitPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path Data="M16,2 A14,14 0 1 1 2,16" Stroke="{DynamicResource Text}" StrokeThickness="3" Width="32" Height="32" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                    <Path.RenderTransform><RotateTransform x:Name="WaitTurn" /></Path.RenderTransform>
+                </Path>
+                <TextBlock x:Name="WaitTime" FontSize="28" Foreground="{DynamicResource Text}" HorizontalAlignment="Center" Margin="0,8,0,0" />
+            </StackPanel>
             <ListView x:Name="List" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Text}"
                       SelectionMode="Extended" SelectionChanged="List_SelectionChanged" MouseDoubleClick="List_MouseDoubleClick"
                       KeyDown="List_KeyDown"
@@ -142,6 +149,7 @@
                     </GridView>
                 </ListView.View>
             </ListView>
+            </Grid>
         </Border>
     </DockPanel>
 </Window>
