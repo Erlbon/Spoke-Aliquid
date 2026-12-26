@@ -414,7 +414,11 @@ namespace Aliquid.Find
                 string pick = chosen.Count > 0
                     ? $", {chosen.Count:N0} ticked ({SizeText.Format(chosen.Where(c => !c.IsDirectory).Sum(c => c.Hit.Size))}{(chosen.Any(c => c.IsDirectory) ? " + folders" : "")})"
                     : "";
-                CountLine.Text = $"{shown} in {r.ElapsedMs / 1000:0.00} s{pick}";
+                // the helper still counts the files of a drive that was taken out after it started
+                string gone = asked.Drives == "" && _driveLetters != ""
+                    ? string.Join(", ", r.Drives.Where(d => d.State == DriveState.Ready && !_driveLetters.Contains(d.Letter)).Select(d => d.Letter + ":"))
+                    : "";
+                CountLine.Text = $"{shown} in {r.ElapsedMs / 1000:0.00} s{pick}" + (gone == "" ? "" : $". Not here now: {gone}");
             }
             var targets = Targets();
             CopyButton.IsEnabled = targets.Count > 0;
