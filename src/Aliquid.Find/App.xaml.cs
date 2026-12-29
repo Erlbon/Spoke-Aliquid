@@ -1,4 +1,5 @@
 // Moved to Spoke-Aliquid on 11 Dec 2026 from Roda (src/Roda.Find/App.xaml.cs); the dates and cards below are Roda's.
+using Aliquid.Engine;
 using System;
 using System.IO;
 using System.Windows;
@@ -21,6 +22,7 @@ namespace Aliquid.Find
                 if (string.Equals(e.Args[i], "--work", StringComparison.OrdinalIgnoreCase)) work = e.Args[i + 1];
                 if (string.Equals(e.Args[i], "--kept", StringComparison.OrdinalIgnoreCase)) kept = e.Args[i + 1];
                 if (string.Equals(e.Args[i], "--search", StringComparison.OrdinalIgnoreCase)) search = e.Args[i + 1];
+                if (string.Equals(e.Args[i], "--roda", StringComparison.OrdinalIgnoreCase)) HostControl.Roda = e.Args[i + 1];
             }
             FindTheme.Apply(Resources, themeFile);   // 858B/859A: Roda's theme, once, before the first window
             // 16 Dec 2026, Roda 3292A: the duplicates window, from the same program

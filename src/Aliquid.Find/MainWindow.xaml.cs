@@ -523,15 +523,20 @@ namespace Aliquid.Find
 
         private async void TurnOn_Click(object sender, RoutedEventArgs e)
         {
+            if (HostControl.Roda == null)
+            {
+                Message("Type a file's name in Roda's search box, then choose \"Fast file search is off - Turn on\". This Roda is too old for this button.");
+                return;
+            }
             var button = (Button)sender;
             button.IsEnabled = false;
             Cursor = Cursors.Wait;
-            bool ok = await Task.Run(HostControl.TurnOn);
+            var (on, problem) = await Task.Run(HostControl.TurnOn);
             Cursor = null;
             button.IsEnabled = true;
-            if (!ok)
+            if (!on)
             {
-                Message("Fast file search is still off. The helper did not get administrator rights, or it did not start.");
+                Message(problem.Length == 0 ? "Fast file search is still off. The helper needs administrator rights." : "Fast file search is still off: " + problem);
                 return;
             }
             _source?.Dispose();
