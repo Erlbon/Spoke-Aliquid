@@ -1,5 +1,6 @@
 using Aliquid.Engine;
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.AccessControl;
@@ -78,6 +79,22 @@ namespace Aliquid.Tests
             Assert.Equal("two", File.ReadAllText(Path.Combine(to, "b.dll")));
 
             Assert.Equal("missing: c.dll", HelperPlace.CopyChecked(from, to, new[] { "a.dll", "c.dll" }));
+        }
+
+        // on harmless programs in place of schtasks and ping, so the task of the PC the test runs on is left alone
+        [Fact]
+        public void TurningOffTakesTheFolderAwayAndNothingBesideIt()
+        {
+            string system = Path.Combine(_dir, "system"), folder = Path.Combine(_dir, "Program Files", "Roda", "SearchHost");
+            Directory.CreateDirectory(system);
+            Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(Path.Combine(_dir, "Program Files", "Roda", "Sincere"));
+            File.WriteAllText(Path.Combine(folder, "RodaSearchHost.exe"), "");
+            foreach (string name in new[] { "schtasks.exe", "ping.exe" }) File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), Path.Combine(system, name));
+
+            using var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), HostControl.RemoveCommand(system, folder)) { UseShellExecute = false, CreateNoWindow = true });
+            p.WaitForExit();
+            Assert.Equal(new[] { Path.Combine(_dir, "Program Files", "Roda", "Sincere") }, Directory.GetDirectories(Path.Combine(_dir, "Program Files", "Roda")));
         }
 
         [Fact]

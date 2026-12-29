@@ -32,7 +32,7 @@ To turn it on:
 
 1. Open **Find files** from the Roda menu.
 2. Press **Turn on**.
-3. Allow administrator rights when Windows asks.
+3. Allow administrator rights when Windows asks. Roda then downloads the helper from GitHub, so the PC must be online.
 
 To turn it off, press **Turn off fast file search** in the same window. This also removes the helper's protected copy.
 Roda's search box then finds programs only.
