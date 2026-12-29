@@ -57,7 +57,7 @@ jobs:
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: ./tests/Start-Packed.ps1 -Zip "release/Spoke-Aliquid-$env:VERSION-win-x64.zip" -Version $env:VERSION -Pictures "$env:RUNNER_TEMP/windows"
+        run: ./tests/Start-Packed.ps1 -Zip "release/Spoke-Aliquid-$env:VERSION-win-x64.zip" -HelperZip "release/Spoke-Aliquid-$env:VERSION-helper.zip" -Version $env:VERSION -Pictures "$env:RUNNER_TEMP/windows"
 
       - name: Keep the pictures of the windows
         if: always()
@@ -98,6 +98,6 @@ jobs:
           VERSION: ${{ needs.test.outputs.version }}
         run: |
           (cd release && sha256sum -c SHA256SUMS)
-          gh release create "v$VERSION" "release/Spoke-Aliquid-$VERSION-win-x64.zip" release/part.json release/SHA256SUMS \
+          gh release create "v$VERSION" "release/Spoke-Aliquid-$VERSION-win-x64.zip" "release/Spoke-Aliquid-$VERSION-helper.zip" release/part.json release/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Spoke-Aliquid $VERSION" \
             --notes-file "docs/release-notes/$VERSION.md"

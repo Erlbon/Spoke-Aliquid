@@ -20,7 +20,7 @@ The task starts the helper with administrator rights and no prompt. So the task 
 the user's own programs can write there.
 
 - **Turning fast file search on** (one UAC prompt) is done by Roda, also from the window's button. Windows' own PowerShell
-  downloads this version's release from GitHub, checks it against `SHA256SUMS` and unpacks it to
+  downloads this version's `Spoke-Aliquid-<version>-helper.zip` from GitHub, checks it against `SHA256SUMS` and unpacks it to
   `%ProgramFiles%\Roda\SearchHost` (Roda's `ProtectedFolder.cs`). Only administrators and SYSTEM can write there. The copy
   there then makes the task (`--install`). So a version that is not a release on GitHub cannot be turned on.
 - **Turning it off** removes the task and the copy, with Windows' own commands (`HostControl.TurnOff`).
@@ -89,8 +89,13 @@ fails, it publishes nothing. A version that already has a tag is not published a
 
 Each check keeps pictures of the windows for 7 days: open the check on GitHub and download `windows`.
 
-`pack.ps1` makes the files: `release\Spoke-Aliquid-<version>-win-x64.zip`, `part.json` and `SHA256SUMS`. The zip holds both
-programs with their .NET runtime, `part.json`, the README and the licences.
+`pack.ps1` makes the files in `release`:
+
+| File | What it holds |
+|---|---|
+| `Spoke-Aliquid-<version>-win-x64.zip` | Both programs with their .NET runtime, `part.json`, the README and the licences |
+| `Spoke-Aliquid-<version>-helper.zip` | The search helper alone, with only the parts of .NET it uses (trimmed). Roda puts it in the protected folder |
+| `part.json`, `SHA256SUMS` | What Roda reads before it downloads a zip |
 
 ### The Windows PE build
 
