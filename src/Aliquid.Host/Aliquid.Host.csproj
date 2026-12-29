@@ -14,7 +14,17 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- For the helper's own zip (pack.ps1: -p:PublishTrimmed=true), which leaves out the parts of .NET it does not use: 25 MB
+         in place of 77. The pipe's JSON and the Task Scheduler's COM objects are found while it runs, so both stay on. -->
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- kept whole: without all of the first, the helper hangs when it asks the Task Scheduler for its task -->
+    <TrimmerRootAssembly Include="System.Private.CoreLib;Microsoft.CSharp;System.Linq.Expressions" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Aliquid.Engine\Aliquid.Engine.csproj" />

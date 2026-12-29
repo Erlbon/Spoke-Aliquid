@@ -19,10 +19,15 @@ The engine never writes to a volume directly.
 The task starts the helper with administrator rights and no prompt. So the task never names the copy beside Roda, because
 the user's own programs can write there.
 
-- **Turning fast file search on** (one UAC prompt) copies the helper, its libraries and the .NET runtime it loads to
-  `%ProgramFiles%\Roda\SearchHost`. Only administrators and SYSTEM can write there. It then checks the copy and points
-  the task to it (`HelperPlace`, `Aliquid.Host/Program.cs`).
-- **Turning it off** removes the task and the copy.
+- **Turning fast file search on** (one UAC prompt) is done by Roda, also from the window's button. Windows' own PowerShell
+  downloads this version's `Spoke-Aliquid-<version>-helper.zip` from GitHub, checks it against `SHA256SUMS` and unpacks it to
+  `%ProgramFiles%\Roda\SearchHost` (Roda's `ProtectedFolder.cs`). Only administrators and SYSTEM can write there. The copy
+  there then makes the task (`--install`). So a version that is not a release on GitHub cannot be turned on.
+- **Turning it off** removes the task and the copy, with Windows' own commands (`HostControl.TurnOff`).
+- **Nothing beside the window or Roda is started as administrator.** Any program of the user's could swap it just before
+  the yes to Windows' question.
+- **Roda 0.4.2091 and older** start `--install` from the folder Aliquid runs from, and that copies the files itself
+  (`HelperPlace`).
 - **A task from before 12 December 2026** still names the old place. It moves over without a prompt the next time it
   runs. `RodaSearchHost.exe --after-update`, which Roda's setup runs, starts it at once.
 
@@ -34,8 +39,8 @@ helper over the pipe. So a new release of Spoke-Aliquid does not need a new Roda
 | What | Rule |
 |---|---|
 | The pipe `Roda.Search.<user's SID>` | One JSON line each way (`SearchPipe.cs`, `SearchQuery.cs`). The helper that answers can be older than the Roda or the window that asks. So add fields, and never rename or remove them |
-| `RodaFind.exe` | `--query <text>`, `--theme-file <Roda theme .xaml>`, `--kept <file>`, `--search <name>`, `--edit`, and the "Find duplicates" arguments below. `--kept` names the JSON file with the kept searches (`KeptSearches.cs`); without it the window has no "Keep this search" button. `--search` opens the window with a kept search, and `--edit` makes the button save it back. Roda reads, renames and removes the searches in the same file, so add fields, and never rename or remove them. Without `--theme-file` it reads the theme from Roda's `settings.json` itself (`FindTheme.cs`), as when Ianitor's panel starts it. Without Roda it keeps its own dark colours |
-| `RodaSearchHost.exe` | `--install <user>` (as administrator), and `--after-update`. Exit code 3 of `--after-update` means that the protected copy is another version, and that `--install` renews it |
+| `RodaFind.exe` | `--query <text>`, `--theme-file <Roda theme .xaml>`, `--kept <file>`, `--search <name>`, `--edit`, `--roda <Roda.exe>`, and the "Find duplicates" arguments below. `--kept` names the JSON file with the kept searches (`KeptSearches.cs`); without it the window has no "Keep this search" button. `--search` opens the window with a kept search, and `--edit` makes the button save it back. `--roda` names the program that "Turn on" runs with `/fast-search=on <this folder>`: exit code 0 when it is on, otherwise the reason on standard output, or nothing after a no. Roda reads, renames and removes the searches in the same file, so add fields, and never rename or remove them. Without `--theme-file` it reads the theme from Roda's `settings.json` itself (`FindTheme.cs`), as when Ianitor's panel starts it. Without Roda it keeps its own dark colours |
+| `RodaSearchHost.exe` | `--install <user>` (as administrator), and `--after-update`. Exit code 3 of `--after-update` means that the protected copy is another version, and that `--install` from the newer release renews it |
 | `part.json` | The channel these rules make up, and the oldest Roda that follows them. A change that breaks them needs a new channel number |
 
 Roda's setup carries a starting copy of both programs, built from the git submodule `Spokes/Spoke-Aliquid`. So search
@@ -84,8 +89,13 @@ fails, it publishes nothing. A version that already has a tag is not published a
 
 Each check keeps pictures of the windows for 7 days: open the check on GitHub and download `windows`.
 
-`pack.ps1` makes the files: `release\Spoke-Aliquid-<version>-win-x64.zip`, `part.json` and `SHA256SUMS`. The zip holds both
-programs with their .NET runtime, `part.json`, the README and the licences.
+`pack.ps1` makes the files in `release`:
+
+| File | What it holds |
+|---|---|
+| `Spoke-Aliquid-<version>-win-x64.zip` | Both programs with their .NET runtime, `part.json`, the README and the licences |
+| `Spoke-Aliquid-<version>-helper.zip` | The search helper alone, with only the parts of .NET it uses (trimmed). Roda puts it in the protected folder |
+| `part.json`, `SHA256SUMS` | What Roda reads before it downloads a zip |
 
 ### The Windows PE build
 
