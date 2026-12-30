@@ -70,6 +70,7 @@ A PC where Roda already set up the helper keeps working. Names of its own would 
 ## Build and test
 
 ```powershell
+git submodule update --init   # Roda-Look, the box Roda and its Spokes share
 dotnet build Spoke-Aliquid.slnx -p:Platform=x64
 dotnet test  Spoke-Aliquid.slnx -p:Platform=x64
 ```
