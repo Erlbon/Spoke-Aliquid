@@ -29,6 +29,16 @@ namespace Aliquid.Engine
 
         public static string ExePath => Path.Combine(Folder, HostControl.HostExeName);
 
+        /// <summary>The Native-AOT launcher the logon task starts: it clears the .NET start-up DLL-load variables, then
+        /// runs the helper. Named by the task in place of the helper so an ordinary user cannot make the elevated helper
+        /// load a DLL of theirs with a CORECLR_/DOTNET_/COMPlus_ variable set before sign-in.</summary>
+        public const string LauncherName = "RodaSearchLauncher.exe";
+
+        public static string LauncherPath => Path.Combine(Folder, LauncherName);
+
+        /// <summary>Everything the protected folder must hold: the helper and all it loads (from its deps.json), plus the launcher.</summary>
+        internal static IReadOnlyList<string> AllFilesIn(string folder) => FilesIn(folder).Append(LauncherName).ToList();
+
         /// <summary>True when the file or folder lies inside the folder (or is the folder itself).</summary>
         public static bool IsInside(string path, string folder)
         {
@@ -119,7 +129,7 @@ namespace Aliquid.Engine
         {
             try
             {
-                foreach (string name in FilesIn(sourceFolder))
+                foreach (string name in AllFilesIn(sourceFolder))
                 {
                     string from = Path.Combine(sourceFolder, name), to = Path.Combine(targetFolder, name);
                     if (!File.Exists(from) || !File.Exists(to)) return false;
@@ -212,7 +222,7 @@ namespace Aliquid.Engine
 
                 if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
                 MakeLocked(staging);
-                problem = AccessProblem(staging) ?? CopyChecked(sourceFolder, staging, FilesIn(sourceFolder));
+                problem = AccessProblem(staging) ?? CopyChecked(sourceFolder, staging, AllFilesIn(sourceFolder));
                 if (problem != null)
                 {
                     Directory.Delete(staging, recursive: true);
@@ -228,6 +238,7 @@ namespace Aliquid.Engine
                 Directory.Move(staging, Folder);
                 problem = AccessProblem(Folder);
                 if (problem == null && !File.Exists(ExePath)) problem = "the helper is not there";
+                if (problem == null && !File.Exists(LauncherPath)) problem = "the launcher is not there";
                 if (problem != null)
                 {
                     Directory.Delete(Folder, recursive: true);
