@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RodaSearchLauncher.exe: the program the "Roda search" logon task starts, in place of the helper itself. Built
+       with Native AOT so it is NOT a CoreCLR process; the .NET host's start-up DLL-load variables (CORECLR_*, DOTNET_*,
+       COMPlus_*) therefore have no effect on it. It removes those from the environment it passes on, then starts the
+       real helper beside it, so an ordinary user cannot make the elevated helper load a DLL of theirs by setting one of
+       those variables before sign-in. AOT runs only at publish (pack.ps1); dotnet build and the tests build it as
+       ordinary managed IL, so they need no C++ toolchain. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>RodaSearchLauncher</AssemblyName>
+    <RootNamespace>Aliquid.Launch</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+</Project>

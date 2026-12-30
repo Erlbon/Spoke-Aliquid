@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\Aliquid.Engine\Aliquid.Engine.csproj" />
     <ProjectReference Include="..\..\src\Aliquid.Host\Aliquid.Host.csproj" />
     <ProjectReference Include="..\..\src\Aliquid.Find\Aliquid.Find.csproj" />
+    <ProjectReference Include="..\..\src\Aliquid.Launch\Aliquid.Launch.csproj" />
   </ItemGroup>
 
 </Project>
