@@ -3,8 +3,10 @@
 // (DuplicateEntry, BrokenEntry, the empty-folder list).
 using Aliquid.Engine;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
@@ -78,6 +80,54 @@ namespace Aliquid.Tests
             public Copy(bool ticked) => Ticked = ticked;
             public bool Ticked { get; set; }
         }
+
+        [Fact]
+        public void TwoPathsToTheSameFileAreNotOfferedAsCopies()
+        {
+            var id = new System.Collections.Generic.Dictionary<string, string>
+            {
+                ["p1"] = "same", ["p2"] = "same",                   // one physical file reached by two paths
+                ["m1"] = "same", ["m2"] = "same", ["m3"] = "other", // same file twice, plus a genuinely separate copy
+                ["r1"] = "one", ["r2"] = "two",                     // two separate files
+            };
+            var merged = DuplicateGroups.MergeSameFile(
+                new[] { Group("p1", "p2"), Group("m1", "m2", "m3"), Group("r1", "r2") }, p => id[p]);
+
+            Assert.Equal(2, merged.Count);                                    // the one-file-twice group is gone
+            Assert.Equal(new[] { "m1", "m3" }, merged[0].Select(f => f.Path)); // mixed: one row per physical file, oldest first
+            Assert.Equal(new[] { "r1", "r2" }, merged[1].Select(f => f.Path)); // two separate files stay
+        }
+
+        [Fact]
+        public void WhenAFileCannotBeOpenedTheSpellingStillMergesRepeats()
+        {
+            var merged = DuplicateGroups.MergeSameFile(
+                new[] { Group(@"C:\x\f", @"C:\x\f"), Group(@"C:\x\f", @"C:\y\f") }, _ => null);
+
+            Assert.Equal(@"C:\y\f", Assert.Single(merged)[1].Path);   // identical spellings collapse; distinct ones remain a pair
+        }
+
+        // oldest first, matching Czkawka.Read's order
+        private static IReadOnlyList<FoundFile> Group(params string[] paths) =>
+            paths.Select((p, i) => new FoundFile(p, 10, DateTime.UnixEpoch.AddMinutes(i))).ToList();
+
+        [Fact]
+        public void TheFileIdTellsAHardLinkFromASeparateCopy()
+        {
+            string original = Path.Combine(_root, "photo.jpg");
+            string separate = Path.Combine(_root, "photo-copy.jpg");
+            File.WriteAllText(original, "same bytes");
+            File.WriteAllText(separate, "same bytes");
+            string link = Path.Combine(_root, "photo-link.jpg");
+            if (!CreateHardLinkW(link, original, IntPtr.Zero)) throw new IOException("could not make a hard link to test with");
+
+            Assert.Equal(FileIdentity.Of(original), FileIdentity.Of(link));      // same underlying file
+            Assert.NotEqual(FileIdentity.Of(original), FileIdentity.Of(separate)); // a real copy differs
+            Assert.Null(FileIdentity.Of(Path.Combine(_root, "not-there.jpg")));
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool CreateHardLinkW(string link, string target, IntPtr attributes);
 
         private string FakeCzkawka(params string[] lines)
         {
