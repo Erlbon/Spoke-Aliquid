@@ -103,9 +103,15 @@ namespace Aliquid.Tests
             string from = Directory.CreateDirectory(Path.Combine(_dir, "from")).FullName;
             string to = Directory.CreateDirectory(Path.Combine(_dir, "to")).FullName;
             File.WriteAllText(Path.Combine(from, "RodaSearchHost.deps.json"), Deps);
-            var files = HelperPlace.FilesFor(Deps);
+            var files = HelperPlace.AllFilesIn(from);   // the deps files and the launcher
             foreach (string name in files.Where(f => f != "RodaSearchHost.deps.json")) File.WriteAllText(Path.Combine(from, name), name);
             Assert.Null(HelperPlace.CopyChecked(from, to, files));
+            Assert.True(HelperPlace.SameAs(from, to));
+
+            string launcher = Path.Combine(to, HelperPlace.LauncherName);   // the launcher is part of the protected set
+            File.Delete(launcher);
+            Assert.False(HelperPlace.SameAs(from, to));
+            File.WriteAllText(launcher, HelperPlace.LauncherName);
             Assert.True(HelperPlace.SameAs(from, to));
 
             File.WriteAllText(Path.Combine(from, "Aliquid.Engine.dll"), "Aliquid.Engine.dlL"); // same length, other content

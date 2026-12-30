@@ -76,8 +76,7 @@ namespace Aliquid.Host
         /// </summary>
         private static int Install(string user)
         {
-            string exe = Environment.ProcessPath;
-            if (!HelperPlace.IsInside(exe, HelperPlace.Folder))
+            if (!HelperPlace.IsInside(Environment.ProcessPath, HelperPlace.Folder))
             {
                 if (!StopRunning()) // a renewal: the earlier copy's files must be free, or the swap would leave it half deleted
                 {
@@ -90,9 +89,10 @@ namespace Aliquid.Host
                     Trace("install: " + problem);
                     return 2;
                 }
-                exe = HelperPlace.ExePath;
             }
-            LogonTask.Install(user, exe);
+            // The task starts the launcher (beside the protected helper), not the helper itself: it clears the .NET
+            // start-up DLL-load variables before running the helper with the user's highest rights.
+            LogonTask.Install(user, HelperPlace.LauncherPath);
             return 0;
         }
 
@@ -135,8 +135,8 @@ namespace Aliquid.Host
                 if (problem == null)
                 {
                     using var id = WindowsIdentity.GetCurrent();
-                    LogonTask.Register(id.Name, HelperPlace.ExePath, run: false); // this run still counts as the task's
-                    Process.Start(new ProcessStartInfo(HelperPlace.ExePath) { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
+                    LogonTask.Register(id.Name, HelperPlace.LauncherPath, run: false); // this run still counts as the task's
+                    Process.Start(new ProcessStartInfo(HelperPlace.LauncherPath) { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
                     return 0;
                 }
                 Trace("move out: " + problem);
