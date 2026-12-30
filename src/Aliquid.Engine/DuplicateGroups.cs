@@ -23,5 +23,27 @@ namespace Aliquid.Engine
             }
             return kept;
         }
+
+        /// <summary>
+        /// Two paths that name the same file on disk (overlapping folders, a junction or subst alias, or a hard link)
+        /// are not two copies: removing one removes the other's file too, so a group that is really one file seen twice
+        /// must not be offered. Keeps the first entry per <paramref name="identityOf"/> key (so the oldest survives) and
+        /// drops any group that falls below two distinct files.
+        /// </summary>
+        public static IReadOnlyList<IReadOnlyList<FoundFile>> MergeSameFile(
+            IReadOnlyList<IReadOnlyList<FoundFile>> groups, Func<string, string> identityOf)
+        {
+            var result = new List<IReadOnlyList<FoundFile>>();
+            foreach (var group in groups)
+            {
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var merged = new List<FoundFile>();
+                foreach (var file in group)
+                    if (seen.Add(identityOf(file.Path) ?? "path:" + file.Path.TrimEnd('\\')))   // unopenable: fall back to the path, so identical spellings still merge
+                        merged.Add(file);
+                if (merged.Count > 1) result.Add(merged);
+            }
+            return result;
+        }
     }
 }

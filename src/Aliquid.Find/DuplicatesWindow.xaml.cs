@@ -187,15 +187,18 @@ namespace Aliquid.Find
             switch (_finder)
             {
                 case Finder.Duplicates:
+                    // Two paths to the same file (overlapping folders, a junction, a hard link) are not two copies: drop
+                    // the repeats first so removing the ticked one can never take the "kept" copy's only file with it.
+                    var groups = DuplicateGroups.MergeSameFile(result.Groups, FileIdentity.Of);
                     int n = 0;
-                    foreach (var group in result.Groups)
+                    foreach (var group in groups)
                     {
                         string key = $"{++n}. {Path.GetFileName(group[0].Path)} · {group.Count} copies · {SizeText.Format(group[0].Size)} each";
                         // 3295B: every copy but the oldest starts ticked; the groups come oldest first
                         for (int i = 0; i < group.Count; i++) _rows.Add(new DuplicateRow(group[i], key, i > 0));
                     }
-                    long freed = result.Groups.Sum(g => g[0].Size * (g.Count - 1));
-                    StatusLine.Text = result.Groups.Count == 0 ? "No duplicates found." : $"{result.Groups.Count:N0} {(result.Groups.Count == 1 ? "file has" : "files have")} copies; you can free {SizeText.Format(freed)}. Every copy except the oldest is ticked: check the list before you move the files.";
+                    long freed = groups.Sum(g => g[0].Size * (g.Count - 1));
+                    StatusLine.Text = groups.Count == 0 ? "No duplicates found." : $"{groups.Count:N0} {(groups.Count == 1 ? "file has" : "files have")} copies; you can free {SizeText.Format(freed)}. Every copy except the oldest is ticked: check the list before you move the files.";
                     break;
                 case Finder.EmptyFolders:
                     foreach (string folder in result.EmptyFolders) _rows.Add(new DuplicateRow(new FoundFile(folder, 0, DateTime.MinValue), null, false));
