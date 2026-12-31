@@ -4,7 +4,7 @@
         xmlns:deco="clr-namespace:Roda.Common"
         Title="Find files" Width="1100" Height="680" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource Slate}" Foreground="{DynamicResource Text}"
+        Background="{DynamicResource SettingsContentBackground}" Foreground="{DynamicResource RodaBarText}"
         FontFamily="{StaticResource UiFont}" FontSize="15">
     <DockPanel Margin="14">
         <!-- Search line: drive, words, size, date, deleted -->
@@ -33,7 +33,7 @@
 
         <!-- Desktop only: the helper is off -->
         <deco:DecoBorder x:Name="OffPanel" DockPanel.Dock="Top" Margin="0,12,0,0" Padding="12,8" CornerRadius="6" Visibility="Collapsed"
-                Background="{DynamicResource SlateRise}" BorderBrush="{DynamicResource Amber}" BorderThickness="1">
+                Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaAccent}" BorderThickness="1">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="TurnOn_Click">
                     <StackPanel Orientation="Horizontal">
@@ -49,8 +49,8 @@
         <DockPanel DockPanel.Dock="Top" Margin="2,10,0,6">
             <!-- only when Roda names a file for the kept searches -->
             <Button x:Name="KeepButton" DockPanel.Dock="Right" Content="Keep this search" Click="Keep_Click" Visibility="Collapsed" IsEnabled="False" VerticalAlignment="Top" />
-            <TextBlock x:Name="KeepNote" DockPanel.Dock="Right" Foreground="{DynamicResource Text}" VerticalAlignment="Center" Margin="12,0,6,0" />
-            <TextBlock x:Name="DriveLine" Foreground="{DynamicResource TextOff}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock x:Name="KeepNote" DockPanel.Dock="Right" Foreground="{DynamicResource RodaBarText}" VerticalAlignment="Center" Margin="12,0,6,0" />
+            <TextBlock x:Name="DriveLine" Foreground="{DynamicResource RodaBarMuted}" TextWrapping="Wrap" VerticalAlignment="Center" />
         </DockPanel>
 
         <!-- Bottom line: count and buttons -->
@@ -81,18 +81,18 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <TextBlock x:Name="CountLine" VerticalAlignment="Center" Foreground="{DynamicResource TextOff}" />
+            <TextBlock x:Name="CountLine" VerticalAlignment="Center" Foreground="{DynamicResource RodaBarMuted}" />
         </DockPanel>
 
-        <deco:DecoBorder BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipContent="True" Background="{DynamicResource SlateDark}">
+        <deco:DecoBorder BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1" CornerRadius="6" ClipContent="True" Background="{DynamicResource SettingsWindowBackground}">
             <Grid>
             <StackPanel x:Name="WaitPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Path Data="M16,2 A14,14 0 1 1 2,16" Stroke="{DynamicResource Text}" StrokeThickness="3" Width="32" Height="32" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                <Path Data="M16,2 A14,14 0 1 1 2,16" Stroke="{DynamicResource RodaBarText}" StrokeThickness="3" Width="32" Height="32" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                     <Path.RenderTransform><RotateTransform x:Name="WaitTurn" /></Path.RenderTransform>
                 </Path>
-                <TextBlock x:Name="WaitTime" FontSize="28" Foreground="{DynamicResource Text}" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                <TextBlock x:Name="WaitTime" FontSize="28" Foreground="{DynamicResource RodaBarText}" HorizontalAlignment="Center" Margin="0,8,0,0" />
             </StackPanel>
-            <ListView x:Name="List" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Text}"
+            <ListView x:Name="List" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource RodaBarText}"
                       SelectionMode="Extended" SelectionChanged="List_SelectionChanged" MouseDoubleClick="List_MouseDoubleClick"
                       KeyDown="List_KeyDown"
                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
@@ -117,8 +117,8 @@
                                         <Path x:Name="Ic" Style="{StaticResource Icon}" Data="{StaticResource IconFile}" Margin="0,0,6,0" />
                                         <TextBlock x:Name="FileName" Grid.Column="1" Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                         <deco:DecoBorder x:Name="Del" Grid.Column="2" Visibility="Collapsed" Margin="8,0,0,0" Padding="6,0" CornerRadius="3"
-                                                Background="{DynamicResource DeletedBack}" VerticalAlignment="Center">
-                                            <TextBlock Text="deleted" Foreground="{DynamicResource Amber}" FontSize="13" />
+                                                Background="{DynamicResource RodaBarAttention}" VerticalAlignment="Center">
+                                            <TextBlock Text="deleted" Foreground="{DynamicResource RodaAccent}" FontSize="13" />
                                         </deco:DecoBorder>
                                     </Grid>
                                     <DataTemplate.Triggers>
@@ -128,7 +128,7 @@
                                         <DataTrigger Binding="{Binding IsDeleted}" Value="True">
                                             <Setter TargetName="FileName" Property="ToolTip" Value="{Binding DeletedNote}" />
                                             <Setter TargetName="Del" Property="Visibility" Value="Visible" />
-                                            <Setter TargetName="Ic" Property="Stroke" Value="{DynamicResource TextOff}" />
+                                            <Setter TargetName="Ic" Property="Stroke" Value="{DynamicResource RodaBarMuted}" />
                                         </DataTrigger>
                                     </DataTemplate.Triggers>
                                 </DataTemplate>

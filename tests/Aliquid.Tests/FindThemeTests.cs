@@ -12,9 +12,7 @@ namespace Aliquid.Tests
         private const string MetalLight = @"<ResourceDictionary xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation""
                     xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"">
     <SolidColorBrush Color=""#FFF0F1F3"" x:Key=""SettingsContentBackground"" />
-    <SolidColorBrush Color=""#FF1D2330"" x:Key=""SettingsText"" />
-    <SolidColorBrush Color=""#40FFFFFF"" x:Key=""MenuItemHoverGradient"" />
-    <SolidColorBrush Color=""{StaticResource Elsewhere}"" x:Key=""SettingsMutedText"" />
+    <SolidColorBrush Color=""#FF1D2330"" x:Key=""RodaBarText"" />
     <SolidColorBrush Color=""#FF123456"" x:Key=""NotOneOfFinds"" />
     <BitmapImage x:Key=""SearchIcon"" UriSource=""pack://application:,,,/Roda;component/Resources/searchBlack.png"" />
 </ResourceDictionary>";
@@ -22,13 +20,12 @@ namespace Aliquid.Tests
         [Fact]
         public void LightThemeGivesItsColoursDespiteRodaOnlyImages()
         {
-            var colours = FindTheme.ColoursFrom(MetalLight).ToDictionary(c => c.Mine, c => c.Colour);
+            var colours = FindTheme.BrushesFrom(MetalLight).ToDictionary(b => b.Key, b => ((SolidColorBrush)b.Brush).Color);
 
-            Assert.Equal(3, colours.Count);
-            Assert.Equal(Color.FromArgb(0xFF, 0xF0, 0xF1, 0xF3), colours["Slate"]);
-            Assert.Equal(Color.FromArgb(0xFF, 0x1D, 0x23, 0x30), colours["Text"]);
-            Assert.Equal(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF), colours["RowSelected"]);
-            Assert.False(FindTheme.IsDark(colours["Slate"]));   // the title bar stays light
+            Assert.Equal(2, colours.Count);
+            Assert.Equal(Color.FromRgb(0xF0, 0xF1, 0xF3), colours["SettingsContentBackground"]);
+            Assert.Equal(Color.FromRgb(0x1D, 0x23, 0x30), colours["RodaBarText"]);
+            Assert.False(FindTheme.IsDark(colours["SettingsContentBackground"]));   // the title bar stays light
             Assert.True(FindTheme.IsDark(Color.FromRgb(0x17, 0x1C, 0x27)));
         }
 
@@ -46,7 +43,7 @@ namespace Aliquid.Tests
         [Fact]
         public void WoodThemeGivesButtonsPlainColoursInsteadOfRodaOnlyPictures()
         {
-            var brushes = FindTheme.LookBrushesFrom(WoodLight).ToDictionary(b => b.Key, b => b.Brush);
+            var brushes = FindTheme.BrushesFrom(WoodLight).ToDictionary(b => b.Key, b => b.Brush);
 
             Assert.Equal(2, brushes.Count);
             Assert.Equal(Color.FromRgb(0x32, 0x29, 0x1B), Assert.IsType<SolidColorBrush>(brushes["RodaBarText"]).Color);
