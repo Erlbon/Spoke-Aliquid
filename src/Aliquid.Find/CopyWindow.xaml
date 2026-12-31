@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Copy files" Width="640" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="{DynamicResource Slate}" Foreground="{DynamicResource Text}"
+        Background="{DynamicResource SettingsContentBackground}" Foreground="{DynamicResource RodaBarText}"
         FontFamily="{StaticResource UiFont}" FontSize="15">
     <StackPanel Margin="18">
         <Grid x:Name="TargetRow" Margin="0,0,0,10">
@@ -11,7 +11,7 @@
                 <ColumnDefinition Width="80" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="Copy to" VerticalAlignment="Center" Foreground="{DynamicResource TextOff}" />
+            <TextBlock Text="Copy to" VerticalAlignment="Center" Foreground="{DynamicResource RodaBarMuted}" />
             <ComboBox x:Name="StickBox" Grid.Column="1" Margin="0" SelectionChanged="StickBox_SelectionChanged" />
         </Grid>
         <Grid Margin="0,0,0,10">
@@ -19,13 +19,13 @@
                 <ColumnDefinition Width="80" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="Into" Foreground="{DynamicResource TextOff}" />
+            <TextBlock Text="Into" Foreground="{DynamicResource RodaBarMuted}" />
             <TextBlock x:Name="IntoText" Grid.Column="1" TextWrapping="Wrap" FontFamily="Consolas, Courier New" FontSize="14" />
         </Grid>
         <TextBlock x:Name="PlanText" Margin="0,0,0,10" TextWrapping="Wrap" Text="Counting the files..." />
         <ProgressBar x:Name="Bar" Height="8" Minimum="0" Maximum="1" Visibility="Collapsed" Margin="0,0,0,6"
-                     Background="{DynamicResource SlateDark}" Foreground="{DynamicResource Amber}" BorderThickness="0" />
-        <TextBlock x:Name="NowText" Margin="0,0,0,10" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextOff}" FontSize="13" />
+                     Background="{DynamicResource SettingsWindowBackground}" Foreground="{DynamicResource RodaAccent}" BorderThickness="0" />
+        <TextBlock x:Name="NowText" Margin="0,0,0,10" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaBarMuted}" FontSize="13" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="OpenButton" Click="OpenFolder_Click" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">
