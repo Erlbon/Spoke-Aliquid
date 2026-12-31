@@ -46,7 +46,7 @@ namespace Aliquid.Tests
         [Fact]
         public void WoodThemeGivesButtonsPlainColoursInsteadOfRodaOnlyPictures()
         {
-            var brushes = FindTheme.ButtonBrushesFrom(WoodLight).ToDictionary(b => b.Key, b => b.Brush);
+            var brushes = FindTheme.LookBrushesFrom(WoodLight).ToDictionary(b => b.Key, b => b.Brush);
 
             Assert.Equal(2, brushes.Count);
             Assert.Equal(Color.FromRgb(0x32, 0x29, 0x1B), Assert.IsType<SolidColorBrush>(brushes["RodaBarText"]).Color);

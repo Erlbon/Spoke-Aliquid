@@ -10,6 +10,7 @@
         <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="/RodaFind;component/Roda-Look/Buttons.xaml" />
+            <ResourceDictionary Source="/RodaFind;component/Roda-Look/Inputs.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <SolidColorBrush x:Key="Slate" Color="#171C27" />
         <SolidColorBrush x:Key="SlateDark" Color="#12171F" />
@@ -22,12 +23,18 @@
         <SolidColorBrush x:Key="DeletedBack" Color="#4A3512" />
         <!-- 858B/859A (3 Dec 2026): these are Ianitor's colours. At start FindTheme.cs replaces them with the colours of
              the theme picked in Roda Settings (Themes\<name>.xaml), so every use is a DynamicResource. -->
-        <!-- what Roda-Look's buttons are drawn with; Dark's values, replaced as the ones above -->
+        <!-- what Roda-Look is drawn with; Dark's values, replaced as the ones above -->
         <SolidColorBrush x:Key="RodaBarText" Color="#D8DDE6" />
         <SolidColorBrush x:Key="RodaBarLine" Color="#313B4F" />
         <SolidColorBrush x:Key="RodaBarAmber" Color="#E8A33D" />
         <SolidColorBrush x:Key="RodaAccent" Color="#E8A33D" />
         <SolidColorBrush x:Key="RodaBarRise" Color="#1E2535" />
+        <SolidColorBrush x:Key="SettingsTextBoxBackground" Color="#12171F" />
+        <SolidColorBrush x:Key="RodaBarMuted" Color="#ABB5C5" />
+        <SolidColorBrush x:Key="RodaBarHoverLine" Color="#56627C" />
+        <SolidColorBrush x:Key="RodaBarPanel" Color="#12171F" />
+        <SolidColorBrush x:Key="RodaListHover" Color="#232B3B" />
+        <SolidColorBrush x:Key="RodaListChosen" Color="#313B4F" />
         <LinearGradientBrush x:Key="MenuHeaderButtonRaised" StartPoint="0,0" EndPoint="0,1">
             <GradientStop Color="#FF36415C" Offset="0" />
             <GradientStop Color="#FF29334C" Offset="0.5" />
@@ -80,128 +87,24 @@
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
         </Style>
 
-        <Style TargetType="TextBox">
-            <Setter Property="Foreground" Value="{DynamicResource Text}" />
-            <Setter Property="Background" Value="{DynamicResource SlateDark}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
-            <Setter Property="CaretBrush" Value="{DynamicResource Amber}" />
+        <Style TargetType="TextBox" BasedOn="{StaticResource RodaTextBox}">
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="16" />
             <Setter Property="Padding" Value="6,4" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <deco:DecoBorder x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                            <ScrollViewer x:Name="PART_ContentHost" />
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Amber}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
-        <Style TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="{DynamicResource Text}" />
-            <Setter Property="Padding" Value="8,4" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Line}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="ComboBox">
-            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+        <Style TargetType="ComboBox" BasedOn="{StaticResource RodaComboBox}">
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Padding" Value="10,5,28,5" />
             <Setter Property="MinWidth" Value="120" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid>
-                            <ToggleButton Focusable="False" ClickMode="Press"
-                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-                                <ToggleButton.Template>
-                                    <ControlTemplate TargetType="ToggleButton">
-                                        <deco:DecoBorder x:Name="Bd" Background="{DynamicResource SlateRise}" BorderBrush="{DynamicResource Line}"
-                                                BorderThickness="1" CornerRadius="4">
-                                            <Path Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource Amber}" StrokeThickness="1.5"
-                                                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                        </deco:DecoBorder>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Amber}" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </ToggleButton.Template>
-                            </ToggleButton>
-                            <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" IsHitTestVisible="False"
-                                              Margin="10,5,28,5" VerticalAlignment="Center" />
-                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
-                                <deco:DecoBorder Background="{DynamicResource SlateRise}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
-                                        CornerRadius="6" Padding="2" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto">
-                                        <ItemsPresenter />
-                                    </ScrollViewer>
-                                </deco:DecoBorder>
-                            </Popup>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
-        <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+        <Style TargetType="CheckBox" BasedOn="{StaticResource RodaCheckBox}">
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <!-- Roda's tick box (RodaCheckBox) in this program's colours -->
-                    <ControlTemplate TargetType="CheckBox">
-                        <StackPanel Orientation="Horizontal" Background="Transparent">
-                            <deco:DecoBorder x:Name="Box" Width="16" Height="16" CornerRadius="3" BorderThickness="1" VerticalAlignment="Center"
-                                    Background="{DynamicResource SlateDark}" BorderBrush="{DynamicResource TextOff}">
-                                <Path x:Name="Tick" Data="M2.5,6.5 L5.5,9.5 L10.5,3.5" Stroke="{DynamicResource Slate}" StrokeThickness="2"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
-                            </deco:DecoBorder>
-                            <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Amber}" />
-                                <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Amber}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Amber}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- Roda's scrollbar: a grey handle that shows on light and dark alike, and no track -->
