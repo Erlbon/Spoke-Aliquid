@@ -7,6 +7,10 @@
     <!-- Ianitor palette: slate #171C27, slate-dark #12171F, slate-rise #1E2535, line #313B4F, amber #E8A33D,
          text #E6E9EF, greyed text #A5ACBA. Jost (was Calibri), an icon on everything, corners cut as Roda's (its box, Roda-Look). -->
     <Application.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="/RodaFind;component/Roda-Look/Buttons.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <SolidColorBrush x:Key="Slate" Color="#171C27" />
         <SolidColorBrush x:Key="SlateDark" Color="#12171F" />
         <SolidColorBrush x:Key="SlateRise" Color="#1E2535" />
@@ -18,6 +22,22 @@
         <SolidColorBrush x:Key="DeletedBack" Color="#4A3512" />
         <!-- 858B/859A (3 Dec 2026): these are Ianitor's colours. At start FindTheme.cs replaces them with the colours of
              the theme picked in Roda Settings (Themes\<name>.xaml), so every use is a DynamicResource. -->
+        <!-- what Roda-Look's buttons are drawn with; Dark's values, replaced as the ones above -->
+        <SolidColorBrush x:Key="RodaBarText" Color="#D8DDE6" />
+        <SolidColorBrush x:Key="RodaBarLine" Color="#313B4F" />
+        <SolidColorBrush x:Key="RodaBarAmber" Color="#E8A33D" />
+        <SolidColorBrush x:Key="RodaAccent" Color="#E8A33D" />
+        <SolidColorBrush x:Key="RodaBarRise" Color="#1E2535" />
+        <LinearGradientBrush x:Key="MenuHeaderButtonRaised" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FF36415C" Offset="0" />
+            <GradientStop Color="#FF29334C" Offset="0.5" />
+            <GradientStop Color="#FF1F2739" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="MenuHeaderButtonSunken" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FF1B2232" Offset="0" />
+            <GradientStop Color="#FF252E42" Offset="0.35" />
+            <GradientStop Color="#FF2E3850" Offset="1" />
+        </LinearGradientBrush>
         <FontFamily x:Key="UiFont">pack://application:,,,/RodaFind;component/Fonts/#Jost, Segoe UI, Arial</FontFamily><!-- 11 Dec 2026: Roda's typeface, Jost (Roda cards 2720, 2721), built into RodaFind so it is there wherever it runs -->
 
         <!-- Icons, drawn (no icon font: WinPE has none) -->
@@ -43,40 +63,14 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <Style TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource Text}" />
-            <Setter Property="Background" Value="{DynamicResource SlateRise}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
-            <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-            <Setter Property="FontSize" Value="15" />
+        <Style TargetType="Button" BasedOn="{StaticResource RodaButton}">
             <Setter Property="Padding" Value="12,6" />
             <Setter Property="Margin" Value="6,0,0,0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Amber}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
-        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="{DynamicResource Amber}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Amber}" />
-            <Setter Property="Foreground" Value="{DynamicResource Slate}" />
-            <Setter Property="FontWeight" Value="Bold" />
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource RodaButtonHot}">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Margin" Value="6,0,0,0" />
         </Style>
 
         <Style TargetType="ToolTip">
@@ -368,5 +362,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

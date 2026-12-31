@@ -10,15 +10,15 @@
          czkawka_cli; what is ticked goes to the Recycle Bin, and only there. -->
     <DockPanel Margin="14">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-            <Button x:Name="DuplicatesTab" Margin="0" Content="Duplicates" Click="Tab_Click" Tag="Duplicates" />
-            <Button x:Name="EmptyTab" Content="Empty folders" Click="Tab_Click" Tag="EmptyFolders" />
-            <Button x:Name="BrokenTab" Content="Broken files" Click="Tab_Click" Tag="BrokenFiles" />
+            <Button x:Name="DuplicatesTab" Style="{StaticResource RodaSegment}" Padding="12,6" Margin="0" Content="Duplicates" Click="Tab_Click" CommandParameter="Duplicates" />
+            <Button x:Name="EmptyTab" Style="{StaticResource RodaSegment}" Padding="12,6" Content="Empty folders" Click="Tab_Click" CommandParameter="EmptyFolders" />
+            <Button x:Name="BrokenTab" Style="{StaticResource RodaSegment}" Padding="12,6" Content="Broken files" Click="Tab_Click" CommandParameter="BrokenFiles" />
         </StackPanel>
 
         <DockPanel DockPanel.Dock="Top" Margin="0,12,0,0">
             <Button x:Name="LookButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="Look_Click">
                 <StackPanel Orientation="Horizontal">
-                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconSearch}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
+                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconSearch}" Margin="0,0,6,0" />
                     <TextBlock x:Name="LookText" Text="Search" />
                 </StackPanel>
             </Button>
