@@ -59,7 +59,7 @@ namespace Aliquid.Find
                     if (file == null) return;
                 }
                 foreach (var (mine, colour) in ColoursFrom(File.ReadAllText(file))) target[mine] = new SolidColorBrush(colour);
-                foreach (var (key, brush) in ButtonBrushesFrom(File.ReadAllText(file))) target[key] = brush;
+                foreach (var (key, brush) in LookBrushesFrom(File.ReadAllText(file))) target[key] = brush;
             }
             catch
             {
@@ -99,24 +99,30 @@ namespace Aliquid.Find
                 .ToList();
         }
 
-        /// <summary>What Roda-Look's buttons are drawn with, and what stands in where the theme has a picture (the wood themes).</summary>
-        private static readonly (string Key, string InsteadOfPicture)[] ButtonKeys =
+        /// <summary>What Roda-Look is drawn with, and what stands in where the theme has a picture (the wood themes).</summary>
+        private static readonly (string Key, string InsteadOfPicture)[] LookKeys =
         {
             ("RodaBarText", null),
             ("RodaBarLine", null),
             ("RodaBarAmber", null),
             ("RodaAccent", null),
+            ("SettingsTextBoxBackground", null),
+            ("RodaBarMuted", null),
+            ("RodaBarHoverLine", null),
+            ("RodaBarPanel", null),
+            ("RodaListHover", null),
+            ("RodaListChosen", null),
             ("RodaBarRise", "SettingsButtonBackground"),
             ("MenuHeaderButtonRaised", "MenuItemHoverGradient"),
             ("MenuHeaderButtonSunken", "RodaBarActive"),
         };
 
-        internal static List<(string Key, Brush Brush)> ButtonBrushesFrom(string xaml)
+        internal static List<(string Key, Brush Brush)> LookBrushesFrom(string xaml)
         {
             XName key = XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml");
             var entries = XDocument.Parse(xaml).Root.Elements().ToLookup(e => (string)e.Attribute(key));
             var brushes = new List<(string, Brush)>();
-            foreach (var (name, insteadOfPicture) in ButtonKeys)
+            foreach (var (name, insteadOfPicture) in LookKeys)
             {
                 var entry = entries[name].FirstOrDefault();
                 if (entry?.Name.LocalName == "ImageBrush") entry = entries[insteadOfPicture].FirstOrDefault();
