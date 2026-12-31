@@ -22,6 +22,7 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Xml.Linq;
 
@@ -58,6 +59,7 @@ namespace Aliquid.Find
                     if (file == null) return;
                 }
                 foreach (var (mine, colour) in ColoursFrom(File.ReadAllText(file))) target[mine] = new SolidColorBrush(colour);
+                foreach (var (key, brush) in ButtonBrushesFrom(File.ReadAllText(file))) target[key] = brush;
             }
             catch
             {
@@ -95,6 +97,35 @@ namespace Aliquid.Find
             return Map.Where(m => colours.ContainsKey(m.Roda))
                 .Select(m => (m.Mine, (Color)ColorConverter.ConvertFromString(colours[m.Roda])))
                 .ToList();
+        }
+
+        /// <summary>What Roda-Look's buttons are drawn with, and what stands in where the theme has a picture (the wood themes).</summary>
+        private static readonly (string Key, string InsteadOfPicture)[] ButtonKeys =
+        {
+            ("RodaBarText", null),
+            ("RodaBarLine", null),
+            ("RodaBarAmber", null),
+            ("RodaAccent", null),
+            ("RodaBarRise", "SettingsButtonBackground"),
+            ("MenuHeaderButtonRaised", "MenuItemHoverGradient"),
+            ("MenuHeaderButtonSunken", "RodaBarActive"),
+        };
+
+        internal static List<(string Key, Brush Brush)> ButtonBrushesFrom(string xaml)
+        {
+            XName key = XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml");
+            var entries = XDocument.Parse(xaml).Root.Elements().ToLookup(e => (string)e.Attribute(key));
+            var brushes = new List<(string, Brush)>();
+            foreach (var (name, insteadOfPicture) in ButtonKeys)
+            {
+                var entry = entries[name].FirstOrDefault();
+                if (entry?.Name.LocalName == "ImageBrush") entry = entries[insteadOfPicture].FirstOrDefault();
+                if (entry == null) continue;
+                var brush = new XElement(entry);
+                brush.Attribute(key).Remove();
+                brushes.Add((name, (Brush)XamlReader.Parse(brush.ToString())));
+            }
+            return brushes;
         }
 
         private static string FindThemeFile(string name)

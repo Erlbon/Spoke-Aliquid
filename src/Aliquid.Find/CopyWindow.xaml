@@ -35,7 +35,7 @@
             </Button>
             <Button x:Name="GoButton" Style="{StaticResource PrimaryButton}" Click="Go_Click" IsEnabled="False">
                 <StackPanel Orientation="Horizontal">
-                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconCopy}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
+                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconCopy}" Margin="0,0,6,0" />
                     <TextBlock x:Name="GoText" Text="Copy" />
                 </StackPanel>
             </Button>

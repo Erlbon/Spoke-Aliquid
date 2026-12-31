@@ -37,7 +37,7 @@
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="TurnOn_Click">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPower}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPower}" Margin="0,0,6,0" />
                         <TextBlock Text="Turn on" />
                     </StackPanel>
                 </Button>
@@ -76,7 +76,7 @@
                 </Button>
                 <Button x:Name="CopyButton" Style="{StaticResource PrimaryButton}" Click="Copy_Click" IsEnabled="False">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconCopy}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconCopy}" Margin="0,0,6,0" />
                         <TextBlock x:Name="CopyText" Text="Copy to stick" />
                     </StackPanel>
                 </Button>
