@@ -1,5 +1,6 @@
 // Moved to Spoke-Aliquid on 11 Dec 2026 from Roda (src/Roda.Find/App.xaml.cs); the dates and cards below are Roda's.
 using Aliquid.Engine;
+using Roda.Common;
 using System;
 using System.IO;
 using System.Windows;
@@ -11,6 +12,7 @@ namespace Aliquid.Find
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            RodaErrors.Catch(this, "Aliquid");
             string query = null, themeFile = null, czkawka = null, drive = null, work = null, kept = null, search = null;
             for (int i = 0; i < e.Args.Length - 1; i++)
             {
@@ -30,6 +32,7 @@ namespace Aliquid.Find
                 ? new DuplicatesWindow(czkawka ?? "", drive, work ?? Path.Combine(Path.GetTempPath(), "Aliquid-duplicates"))
                 : new MainWindow(query, kept, search, Array.Exists(e.Args, a => string.Equals(a, "--edit", StringComparison.OrdinalIgnoreCase)));
             FitToWorkArea(window);
+            WindowPlace.Remember(window, "Aliquid", window is DuplicatesWindow ? "duplicates" : "window");
             MainWindow = window;
             window.Show();
         }
