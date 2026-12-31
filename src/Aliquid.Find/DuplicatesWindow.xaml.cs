@@ -125,7 +125,7 @@ namespace Aliquid.Find
         private void ShowTabs()
         {
             foreach (var tab in new[] { DuplicatesTab, EmptyTab, BrokenTab })
-                tab.Style = (Style)FindResource((string)tab.Tag == _finder.ToString() ? "PrimaryButton" : typeof(Button));
+                tab.Tag = (string)tab.CommandParameter == _finder.ToString() ? "sel" : null;
             var groups = CollectionViewSource.GetDefaultView(_rows).GroupDescriptions;
             groups.Clear();
             if (_finder == Finder.Duplicates) groups.Add(new PropertyGroupDescription(nameof(DuplicateRow.Group)));

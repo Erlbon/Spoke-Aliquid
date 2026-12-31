@@ -31,5 +31,26 @@ namespace Aliquid.Tests
             Assert.False(FindTheme.IsDark(colours["Slate"]));   // the title bar stays light
             Assert.True(FindTheme.IsDark(Color.FromRgb(0x17, 0x1C, 0x27)));
         }
+
+        // Cut down from Roda's Themes/Wood Light.xaml: its buttons are pictures in Roda's assembly.
+        private const string WoodLight = @"<ResourceDictionary xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation""
+                    xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"">
+    <ImageBrush x:Key=""MenuHeaderButtonSunken"" ImageSource=""pack://application:,,,/Roda;component/Resources/woodLightButtonDown.jpg"" />
+    <LinearGradientBrush x:Key=""RodaBarActive"" StartPoint=""0,0"" EndPoint=""0,1"">
+        <GradientStop Color=""#FFE1D7C7"" Offset=""0"" />
+        <GradientStop Color=""#FFD6C8B4"" Offset=""1"" />
+    </LinearGradientBrush>
+    <SolidColorBrush Color=""#FF32291B"" x:Key=""RodaBarText"" />
+</ResourceDictionary>";
+
+        [Fact]
+        public void WoodThemeGivesButtonsPlainColoursInsteadOfRodaOnlyPictures()
+        {
+            var brushes = FindTheme.ButtonBrushesFrom(WoodLight).ToDictionary(b => b.Key, b => b.Brush);
+
+            Assert.Equal(2, brushes.Count);
+            Assert.Equal(Color.FromRgb(0x32, 0x29, 0x1B), Assert.IsType<SolidColorBrush>(brushes["RodaBarText"]).Color);
+            Assert.Equal(Color.FromRgb(0xE1, 0xD7, 0xC7), Assert.IsType<LinearGradientBrush>(brushes["MenuHeaderButtonSunken"]).GradientStops[0].Color);
+        }
     }
 }
