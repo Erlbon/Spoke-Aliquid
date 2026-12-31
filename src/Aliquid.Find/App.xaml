@@ -7,7 +7,7 @@
     <Application.Resources>
         <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary Source="/RodaFind;component/Roda-Look/Buttons.xaml" />
+            <ResourceDictionary Source="/RodaFind;component/Roda-Look/Window.xaml" />
             <ResourceDictionary Source="/RodaFind;component/Roda-Look/Inputs.xaml" />
             <ResourceDictionary Source="/RodaFind;component/Roda-Look/ScrollBar.xaml" />
             <ResourceDictionary Source="/RodaFind;component/Roda-Look/Popups.xaml" />
