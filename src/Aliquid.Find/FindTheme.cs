@@ -40,16 +40,13 @@ namespace Aliquid.Find
             }
         }
 
-        /// <summary>Windows draws the title bar, and white unless it is asked for a dark one.</summary>
-        public static void MatchTitleBar(Window window) => window.SourceInitialized += (s, e) =>
-            RodaTitleBar.Match(window, IsDark(((SolidColorBrush)window.Background).Color));
-
         internal static bool IsDark(Color c) => 0.299 * c.R + 0.587 * c.G + 0.114 * c.B < 128;
 
         /// <summary>What Roda-Look is drawn with, and what stands in where the theme has a picture (the wood themes).</summary>
         private static readonly (string Key, string InsteadOfPicture)[] LookKeys =
         {
             ("SettingsContentBackground", null),
+            ("RodaBarBack", "SettingsWindowBackground"),
             ("SettingsWindowBackground", null),
             ("RodaBarAttention", null),
             ("RodaBarText", null),
