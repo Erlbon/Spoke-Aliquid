@@ -4,6 +4,7 @@ using Roda.Common;
 using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
 
 namespace Aliquid.Find
 {
@@ -33,6 +34,12 @@ namespace Aliquid.Find
                 : new MainWindow(query, kept, search, Array.Exists(e.Args, a => string.Equals(a, "--edit", StringComparison.OrdinalIgnoreCase)));
             FitToWorkArea(window);
             WindowPlace.Remember(window, "Aliquid", window is DuplicatesWindow ? "duplicates" : "window");
+#if !ALIQUID_PE   // no web browser there
+            RodaAbout.AddTo(window, "Aliquid", "ali·quid", "pronoun, Latin: something", "something, anything.",
+                "a program that finds files and folders by name as you type, and duplicate files, empty folders and broken files. Searching does not change your files. It copies only the files you choose, and moves only the ones you tick to the Recycle Bin. It does not go online itself. Roda downloads its extra parts when you turn on fast file search or look for duplicates.",
+                BitmapFrame.Create(new Uri("pack://application:,,,/Find.ico")), false,
+                ("Built with ", null), (".NET 10", "https://dotnet.microsoft.com/"), (" and ", null), ("WPF", "https://github.com/dotnet/wpf"), (". Duplicates are found by ", null), ("czkawka", "https://github.com/qarmin/czkawka"), (", an extra download.", null));
+#endif
             MainWindow = window;
             window.Show();
         }
