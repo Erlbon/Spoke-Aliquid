@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Aliquid.Engine\Aliquid.Engine.csproj" />
     <InternalsVisibleTo Include="Aliquid.Tests" />
+    <Resource Include="Find.ico" />
   </ItemGroup>
 
   <ItemGroup>
