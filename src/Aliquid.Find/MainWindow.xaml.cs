@@ -510,7 +510,7 @@ namespace Aliquid.Find
             {
                 using var dialog = new System.Windows.Forms.FolderBrowserDialog
                 {
-                    Description = "Copy the chosen files to this folder",
+                    Description = RodaLanguage.Text("Copy the chosen files to this folder"),
                     UseDescriptionForTitle = true,
                     ShowNewFolderButton = true
                 };

@@ -13,7 +13,8 @@ namespace Aliquid.Find
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
-            RodaErrors.Catch(this, "Aliquid");
+            RodaLanguage.Start(Resources);
+            RodaErrors.Catch(this, "Aliquid", RodaLanguage.Norwegian);
             string query = null, themeFile = null, czkawka = null, drive = null, work = null, kept = null, search = null;
             for (int i = 0; i < e.Args.Length - 1; i++)
             {
@@ -37,7 +38,7 @@ namespace Aliquid.Find
 #if !ALIQUID_PE   // no web browser there
             RodaAbout.AddTo(window, "Aliquid", "ali·quid", "pronoun, Latin: something", "something, anything.",
                 "a program that finds files and folders by name as you type, and duplicate files, empty folders and broken files. Searching does not change your files. It copies only the files you choose, and moves only the ones you tick to the Recycle Bin. It does not go online itself. Roda downloads its extra parts when you turn on fast file search or look for duplicates.",
-                BitmapFrame.Create(new Uri("pack://application:,,,/Find.ico")), false,
+                BitmapFrame.Create(new Uri("pack://application:,,,/Find.ico")), RodaLanguage.Norwegian,
                 ("Built with ", null), (".NET 10", "https://dotnet.microsoft.com/"), (" and ", null), ("WPF", "https://github.com/dotnet/wpf"), (". Duplicates are found by ", null), ("czkawka", "https://github.com/qarmin/czkawka"), (", an extra download.", null));
 #endif
             MainWindow = window;

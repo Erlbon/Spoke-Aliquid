@@ -2,6 +2,7 @@
 // RodaFind.exe --duplicates --czkawka <czkawka_cli.exe> --work <folder> [--drive X:\]; Roda fetches czkawka first
 // (3291B). It looks as soon as it opens, and again on each tab.
 using Aliquid.Engine;
+using Roda.Common;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -109,7 +110,7 @@ namespace Aliquid.Find
             var add = new MenuItem { Header = "Add a folder or drive..." };
             add.Click += (s, a) =>
             {
-                using var dialog = new System.Windows.Forms.FolderBrowserDialog { Multiselect = true, Description = "Folders and drives to search" };
+                using var dialog = new System.Windows.Forms.FolderBrowserDialog { Multiselect = true, Description = RodaLanguage.Text("Folders and drives to search") };
                 if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK) SetFolders(_folders.Concat(dialog.SelectedPaths));
             };
             menu.Items.Add(add);
@@ -192,7 +193,7 @@ namespace Aliquid.Find
                     int n = 0;
                     foreach (var group in groups)
                     {
-                        string key = $"{++n}. {Path.GetFileName(group[0].Path)} · {group.Count} copies · {SizeText.Format(group[0].Size)} each";
+                        string key = RodaLanguage.Text($"{++n}. {Path.GetFileName(group[0].Path)} · {group.Count} copies · {SizeText.Format(group[0].Size)} each");
                         // 3295B: every copy but the oldest starts ticked; the groups come oldest first
                         for (int i = 0; i < group.Count; i++) _rows.Add(new DuplicateRow(group[i], key, i > 0));
                     }
@@ -204,7 +205,7 @@ namespace Aliquid.Find
                     StatusLine.Text = result.EmptyFolders.Count == 0 ? "No empty folders found." : $"{result.EmptyFolders.Count:N0} empty {(result.EmptyFolders.Count == 1 ? "folder" : "folders")}.";
                     break;
                 default:
-                    foreach (var broken in result.Broken) _rows.Add(new DuplicateRow(broken.File, null, false) { Note = broken.Reason });
+                    foreach (var broken in result.Broken) _rows.Add(new DuplicateRow(broken.File, null, false) { Note = RodaLanguage.Text(broken.Reason) });
                     StatusLine.Text = result.Broken.Count == 0 ? "No broken files found." : $"{result.Broken.Count:N0} {(result.Broken.Count == 1 ? "file does" : "files do")} not open. The note says what is wrong.";
                     break;
             }
@@ -258,7 +259,7 @@ namespace Aliquid.Find
                 }
                 else
                 {
-                    ticked[i].Note = outcomes[i].LeftBecause;
+                    ticked[i].Note = RodaLanguage.Text(outcomes[i].LeftBecause);
                     left++;
                 }
             }

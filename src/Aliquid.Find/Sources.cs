@@ -1,5 +1,6 @@
 // Moved to Spoke-Aliquid on 11 Dec 2026 from Roda (src/Roda.Find/Sources.cs); the dates and cards below are Roda's.
 using Aliquid.Engine;
+using Roda.Common;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -91,7 +92,7 @@ namespace Aliquid.Find
         public bool IsDirectory => Hit.IsDirectory;
         public bool IsDeleted => Hit.IsDeleted;
         public bool CanChoose => !Hit.IsDeleted;
-        public string DeletedNote => Hit.IsDeleted ? "deleted - try Salvage or PhotoRec-I to get it back" : null;
+        public string DeletedNote => Hit.IsDeleted ? RodaLanguage.Text("deleted - try Salvage or PhotoRec-I to get it back") : null;
 
         public bool Chosen
         {
