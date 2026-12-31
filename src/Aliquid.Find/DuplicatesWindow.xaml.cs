@@ -32,7 +32,6 @@ namespace Aliquid.Find
         public DuplicatesWindow(string czkawka, string drive, string work)
         {
             InitializeComponent();
-            FindTheme.MatchTitleBar(this);
             _czkawka = czkawka;
             _drive = drive;
             _work = work;
