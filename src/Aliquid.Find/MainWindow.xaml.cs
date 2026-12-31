@@ -12,6 +12,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Roda.Common;
 
 namespace Aliquid.Find
 {
@@ -50,7 +51,6 @@ namespace Aliquid.Find
         public MainWindow(string query, string keptFile, string search, bool edit)
         {
             InitializeComponent();
-            FindTheme.MatchTitleBar(this);
             _keptFile = keptFile;
 
             SizeBox.ItemsSource = Filters.Sizes();
@@ -550,9 +550,8 @@ namespace Aliquid.Find
 
         private async void TurnOff_Click(object sender, RoutedEventArgs e)
         {
-            var answer = MessageBox.Show(this, "Turn fast file search off? The helper stops now and no longer starts when you sign in. Roda's search box then finds programs only.",
-                "Find files", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (answer != MessageBoxResult.Yes) return;
+            if (RodaQuestion.Ask(this, "Turn fast file search off? The helper stops now and no longer starts when you sign in. Roda's search box then finds programs only.",
+                "Find files", "Turn off") != true) return;
             TurnOffButton.IsEnabled = false;
             Cursor = Cursors.Wait;
             bool ok = await Task.Run(HostControl.TurnOff);
@@ -569,6 +568,6 @@ namespace Aliquid.Find
             List.ItemsSource = null;
         }
 
-        private void Message(string text) => MessageBox.Show(this, text, "Find files", MessageBoxButton.OK, MessageBoxImage.Information);
+        private void Message(string text) => RodaQuestion.Tell(this, text, "Find files");
     }
 }

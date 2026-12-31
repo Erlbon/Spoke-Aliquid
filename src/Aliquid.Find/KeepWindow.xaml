@@ -1,7 +1,7 @@
 <Window x:Class="Aliquid.Find.KeepWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Keep this search" Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        Style="{StaticResource RodaWindow}" Title="Keep this search" Width="460" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource SettingsContentBackground}" Foreground="{DynamicResource RodaBarText}"
         FontFamily="{StaticResource UiFont}" FontSize="15">

@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using Roda.Common;
 
 namespace Aliquid.Find
 {
@@ -32,7 +33,6 @@ namespace Aliquid.Find
         internal CopyWindow(List<SearchHit> hits, bool toStick, string folder)
         {
             InitializeComponent();
-            FindTheme.MatchTitleBar(this);
             _hits = hits;
             _toStick = toStick;
             _fixedFolder = folder;
@@ -160,7 +160,7 @@ namespace Aliquid.Find
             try { Process.Start(new ProcessStartInfo(_runFolder) { UseShellExecute = true })?.Dispose(); }
             catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
             {
-                MessageBox.Show(this, "No file manager could open the folder. It is:\n" + _runFolder, "Copy files");
+                RodaQuestion.Tell(this, "No file manager could open the folder. It is:\n" + _runFolder, "Copy files");
             }
         }
     }
